@@ -109,11 +109,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnFruit(): void {
-    if (this.fruitsLeft <= 0) {
-      if (this.obstaclesRemaining > 0) this.showBanner("Out of fruit!\nTap to retry");
-      return;
-    }
-
     const fruit = this.matter.add.image(SLING_ANCHOR.x, SLING_ANCHOR.y, "watermelon", undefined, {
       friction: 0.5,
       frictionAir: 0.0015,
@@ -189,6 +184,9 @@ export class GameScene extends Phaser.Scene {
     fruit.setStatic(false);
     fruit.setVelocity((pullX / pullDist) * power, (pullY / pullDist) * power);
     fruit.setAngularVelocity(0.15);
+    // Above the sling posts/bands (depth 15/16) so it's never briefly hidden behind the
+    // front post right as it leaves the pouch — those depths only make sense while loaded.
+    fruit.setDepth(20);
 
     this.launchedAt = this.time.now;
     this.clearBands();
@@ -246,8 +244,8 @@ export class GameScene extends Phaser.Scene {
       const fruit = this.inFlightFruit;
       const offBounds = fruit.x > WORLD_WIDTH + 100 || fruit.y > WORLD_HEIGHT + 300;
       const body = fruit.body as { speed?: number };
-      const settled = this.time.now - this.launchedAt > 700 && (body.speed ?? 1) < 0.05;
-      const timedOut = this.time.now - this.launchedAt > 6000;
+      const settled = this.time.now - this.launchedAt > 700 && (body.speed ?? 1) < 0.3;
+      const timedOut = this.time.now - this.launchedAt > 3000;
 
       if (offBounds || settled || timedOut) {
         fruit.destroy();
@@ -257,8 +255,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (!this.activeFruit && this.fruitsLeft > 0 && this.obstaclesRemaining > 0) {
-      if (this.time.now >= this.nextSpawnAt) this.spawnFruit();
+    if (this.activeFruit || this.obstaclesRemaining <= 0 || this.time.now < this.nextSpawnAt) return;
+
+    if (this.fruitsLeft > 0) {
+      this.spawnFruit();
+    } else {
+      this.showBanner("Out of fruit!\nTap to retry");
     }
   }
 }

@@ -9,12 +9,13 @@ body {
   overscroll-behavior: none;
 }
 
+/* Phaser's Scale Manager (autoCenter: CENTER_BOTH) centers the canvas itself via an
+   inline margin; centering it again here would double the offset under any viewport
+   whose aspect ratio doesn't exactly match the game's. */
 #app {
   width: 100vw;
   height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  position: relative;
 }
 
 #app canvas {
