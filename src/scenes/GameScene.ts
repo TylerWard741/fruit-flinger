@@ -1,0 +1,264 @@
+import Phaser from "phaser";
+import {
+  WORLD_WIDTH,
+  WORLD_HEIGHT,
+  GROUND_HEIGHT,
+  SLING_ANCHOR,
+  MAX_PULL_DISTANCE,
+  LAUNCH_POWER,
+  FRUIT_COUNT,
+  WATERMELON_RADIUS,
+  OBSTACLE_DESTROY_SPEED,
+} from "../config";
+import { generateTextures } from "../textures";
+
+type MatterImage = Phaser.Physics.Matter.Image;
+
+const FORK_LEFT = { x: SLING_ANCHOR.x - 14, y: SLING_ANCHOR.y - 95 };
+const FORK_RIGHT = { x: SLING_ANCHOR.x + 14, y: SLING_ANCHOR.y - 95 };
+
+export class GameScene extends Phaser.Scene {
+  private fruitsLeft = FRUIT_COUNT;
+  private obstaclesRemaining = 0;
+  private activeFruit: MatterImage | null = null;
+  private inFlightFruit: MatterImage | null = null;
+  private isDragging = false;
+  private launchedAt = 0;
+  private nextSpawnAt = 0;
+  private bandBack!: Phaser.GameObjects.Graphics;
+  private bandFront!: Phaser.GameObjects.Graphics;
+  private hud!: Phaser.GameObjects.Text;
+  private banner!: Phaser.GameObjects.Text;
+  private gameOver = false;
+
+  constructor() {
+    super("game");
+  }
+
+  create(): void {
+    this.fruitsLeft = FRUIT_COUNT;
+    this.obstaclesRemaining = 0;
+    this.activeFruit = null;
+    this.inFlightFruit = null;
+    this.isDragging = false;
+    this.launchedAt = 0;
+    this.nextSpawnAt = 0;
+    this.gameOver = false;
+
+    generateTextures(this);
+    this.cameras.main.setBackgroundColor("#9fd3f0");
+    this.matter.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT + 200);
+
+    this.add.image(0, WORLD_HEIGHT - GROUND_HEIGHT, "ground").setOrigin(0, 0);
+    this.matter.add.rectangle(WORLD_WIDTH / 2, WORLD_HEIGHT - GROUND_HEIGHT / 2, WORLD_WIDTH, GROUND_HEIGHT, {
+      isStatic: true,
+      friction: 0.8,
+    });
+
+    this.add.image(FORK_LEFT.x, FORK_LEFT.y + 110, "slingPost").setOrigin(0.5, 1).setDepth(5);
+    this.add.image(FORK_RIGHT.x, FORK_RIGHT.y + 110, "slingPost").setOrigin(0.5, 1).setDepth(15);
+
+    this.bandBack = this.add.graphics().setDepth(4);
+    this.bandFront = this.add.graphics().setDepth(16);
+
+    this.buildObstacles();
+    this.spawnFruit();
+
+    this.hud = this.add
+      .text(20, 16, "", { fontFamily: "sans-serif", fontSize: "22px", color: "#102030" })
+      .setDepth(50);
+    this.updateHud();
+
+    this.banner = this.add
+      .text(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, "", {
+        fontFamily: "sans-serif",
+        fontSize: "48px",
+        color: "#ffffff",
+        backgroundColor: "#00000088",
+        padding: { x: 24, y: 16 },
+        align: "center",
+      })
+      .setOrigin(0.5)
+      .setDepth(100)
+      .setVisible(false);
+
+    this.input.on("pointerdown", this.onPointerDown, this);
+    this.input.on("pointermove", this.onPointerMove, this);
+    this.input.on("pointerup", this.onPointerUp, this);
+
+    this.matter.world.on("collisionstart", this.onCollisionStart, this);
+  }
+
+  private buildObstacles(): void {
+    const baseX = 980;
+    const groundY = WORLD_HEIGHT - GROUND_HEIGHT;
+    const crate = (x: number, y: number) => {
+      const img = this.matter.add.image(x, y, "crate", undefined, {
+        friction: 0.6,
+        frictionAir: 0.01,
+        restitution: 0.05,
+      }) as MatterImage;
+      img.setData("hp", 1);
+      this.obstaclesRemaining += 1;
+      return img;
+    };
+
+    crate(baseX, groundY - 32);
+    crate(baseX + 70, groundY - 32);
+    crate(baseX + 35, groundY - 96);
+  }
+
+  private spawnFruit(): void {
+    if (this.fruitsLeft <= 0) {
+      if (this.obstaclesRemaining > 0) this.showBanner("Out of fruit!\nTap to retry");
+      return;
+    }
+
+    const fruit = this.matter.add.image(SLING_ANCHOR.x, SLING_ANCHOR.y, "watermelon", undefined, {
+      friction: 0.5,
+      frictionAir: 0.0015,
+      restitution: 0.15,
+      density: 0.012,
+      circleRadius: WATERMELON_RADIUS,
+    }) as MatterImage;
+    fruit.setCircle(WATERMELON_RADIUS);
+    fruit.setStatic(true);
+    fruit.setDepth(10);
+    this.activeFruit = fruit;
+    this.drawBands(SLING_ANCHOR.x, SLING_ANCHOR.y);
+  }
+
+  private drawBands(fx: number, fy: number): void {
+    this.bandBack.clear();
+    this.bandBack.lineStyle(6, 0x5c3a1e, 1);
+    this.bandBack.lineBetween(FORK_LEFT.x, FORK_LEFT.y, fx, fy);
+
+    this.bandFront.clear();
+    this.bandFront.lineStyle(6, 0x6b4226, 1);
+    this.bandFront.lineBetween(FORK_RIGHT.x, FORK_RIGHT.y, fx, fy);
+  }
+
+  private clearBands(): void {
+    this.bandBack.clear();
+    this.bandFront.clear();
+  }
+
+  private onPointerDown(pointer: Phaser.Input.Pointer): void {
+    if (this.gameOver) return;
+    if (!this.activeFruit) return;
+    const dist = Phaser.Math.Distance.Between(pointer.worldX, pointer.worldY, this.activeFruit.x, this.activeFruit.y);
+    if (dist <= WATERMELON_RADIUS * 2.2) {
+      this.isDragging = true;
+    }
+  }
+
+  private onPointerMove(pointer: Phaser.Input.Pointer): void {
+    if (!this.isDragging || !this.activeFruit) return;
+
+    const dx = Math.min(pointer.worldX, SLING_ANCHOR.x) - SLING_ANCHOR.x;
+    const dy = pointer.worldY - SLING_ANCHOR.y;
+    const dist = Math.min(Math.hypot(dx, dy), MAX_PULL_DISTANCE);
+    const angle = Math.atan2(dy, dx);
+    const x = SLING_ANCHOR.x + Math.cos(angle) * dist;
+    const y = SLING_ANCHOR.y + Math.sin(angle) * dist;
+
+    this.activeFruit.setPosition(x, y);
+    this.drawBands(x, y);
+  }
+
+  private onPointerUp(): void {
+    if (this.gameOver) {
+      this.scene.restart();
+      return;
+    }
+    if (!this.isDragging || !this.activeFruit) return;
+    this.isDragging = false;
+
+    const fruit = this.activeFruit;
+    const pullX = SLING_ANCHOR.x - fruit.x;
+    const pullY = SLING_ANCHOR.y - fruit.y;
+    const pullDist = Math.hypot(pullX, pullY);
+
+    if (pullDist < 10) {
+      fruit.setPosition(SLING_ANCHOR.x, SLING_ANCHOR.y);
+      this.drawBands(SLING_ANCHOR.x, SLING_ANCHOR.y);
+      return;
+    }
+
+    const power = (pullDist / MAX_PULL_DISTANCE) * LAUNCH_POWER;
+    fruit.setStatic(false);
+    fruit.setVelocity((pullX / pullDist) * power, (pullY / pullDist) * power);
+    fruit.setAngularVelocity(0.15);
+
+    this.launchedAt = this.time.now;
+    this.clearBands();
+    this.inFlightFruit = fruit;
+    this.activeFruit = null;
+    this.fruitsLeft -= 1;
+    this.updateHud();
+  }
+
+  private onCollisionStart(event: Phaser.Physics.Matter.Events.CollisionStartEvent): void {
+    for (const pair of event.pairs) {
+      const bodies = [pair.bodyA, pair.bodyB];
+      for (const body of bodies) {
+        const other = body === pair.bodyA ? pair.bodyB : pair.bodyA;
+        const speed = body.speed ?? 0;
+        const gameObject = other.gameObject as MatterImage | undefined;
+        if (gameObject?.getData && gameObject.getData("hp") !== undefined && speed > OBSTACLE_DESTROY_SPEED) {
+          this.destroyObstacle(gameObject);
+        }
+      }
+    }
+  }
+
+  private destroyObstacle(obstacle: MatterImage): void {
+    if (!obstacle.active) return;
+    obstacle.setData("hp", 0);
+    this.obstaclesRemaining -= 1;
+    this.tweens.add({
+      targets: obstacle,
+      alpha: 0,
+      scale: 0.3,
+      duration: 220,
+      onComplete: () => obstacle.destroy(),
+    });
+    this.updateHud();
+    if (this.obstaclesRemaining <= 0) {
+      this.showBanner("Level complete!\nTap to play again");
+    }
+  }
+
+  private updateHud(): void {
+    this.hud.setText(`Fruit left: ${this.fruitsLeft}   Targets: ${this.obstaclesRemaining}`);
+  }
+
+  private showBanner(text: string): void {
+    if (this.gameOver) return;
+    this.gameOver = true;
+    this.banner.setText(text).setVisible(true);
+  }
+
+  update(): void {
+    if (this.gameOver || this.isDragging) return;
+
+    if (this.inFlightFruit) {
+      const fruit = this.inFlightFruit;
+      const offBounds = fruit.x > WORLD_WIDTH + 100 || fruit.y > WORLD_HEIGHT + 300;
+      const body = fruit.body as { speed?: number };
+      const settled = this.time.now - this.launchedAt > 700 && (body.speed ?? 1) < 0.05;
+      const timedOut = this.time.now - this.launchedAt > 6000;
+
+      if (offBounds || settled || timedOut) {
+        fruit.destroy();
+        this.inFlightFruit = null;
+        this.nextSpawnAt = this.time.now + 350;
+      }
+      return;
+    }
+
+    if (!this.activeFruit && this.fruitsLeft > 0 && this.obstaclesRemaining > 0) {
+      if (this.time.now >= this.nextSpawnAt) this.spawnFruit();
+    }
+  }
+}
