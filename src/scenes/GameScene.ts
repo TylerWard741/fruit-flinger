@@ -109,11 +109,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnFruit(): void {
-    if (this.fruitsLeft <= 0) {
-      if (this.obstaclesRemaining > 0) this.showBanner("Out of fruit!\nTap to retry");
-      return;
-    }
-
     const fruit = this.matter.add.image(SLING_ANCHOR.x, SLING_ANCHOR.y, "watermelon", undefined, {
       friction: 0.5,
       frictionAir: 0.0015,
@@ -152,12 +147,24 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  // MAX_PULL_DISTANCE is tuned as a real on-screen (CSS pixel) drag distance. The game's
+  // canvas is scaled by Phaser to fill whatever CSS size the browser window gives it, so a
+  // fixed world-space threshold would make the same physical mouse/finger drag feel weaker on
+  // a larger screen and stronger on a smaller one. Scaling it by the current display scale
+  // keeps the pull feeling consistent regardless of window/monitor size.
+  private maxPullWorld(): number {
+    // displayScale is gameSize/displaySize (CSS px→world-unit factor): on a big/high-DPI
+    // screen the canvas is upscaled, displayScale < 1, and each world unit spans more CSS
+    // pixels — so the world-space threshold for "full pull" must shrink to match, not grow.
+    return MAX_PULL_DISTANCE * (this.scale.displayScale.x || 1);
+  }
+
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
     if (!this.isDragging || !this.activeFruit) return;
 
     const dx = Math.min(pointer.worldX, SLING_ANCHOR.x) - SLING_ANCHOR.x;
     const dy = pointer.worldY - SLING_ANCHOR.y;
-    const dist = Math.min(Math.hypot(dx, dy), MAX_PULL_DISTANCE);
+    const dist = Math.min(Math.hypot(dx, dy), this.maxPullWorld());
     const angle = Math.atan2(dy, dx);
     const x = SLING_ANCHOR.x + Math.cos(angle) * dist;
     const y = SLING_ANCHOR.y + Math.sin(angle) * dist;
@@ -185,10 +192,13 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const power = (pullDist / MAX_PULL_DISTANCE) * LAUNCH_POWER;
+    const power = (pullDist / this.maxPullWorld()) * LAUNCH_POWER;
     fruit.setStatic(false);
     fruit.setVelocity((pullX / pullDist) * power, (pullY / pullDist) * power);
     fruit.setAngularVelocity(0.15);
+    // Above the sling posts/bands (depth 15/16) so it's never briefly hidden behind the
+    // front post right as it leaves the pouch — those depths only make sense while loaded.
+    fruit.setDepth(20);
 
     this.launchedAt = this.time.now;
     this.clearBands();
@@ -246,8 +256,8 @@ export class GameScene extends Phaser.Scene {
       const fruit = this.inFlightFruit;
       const offBounds = fruit.x > WORLD_WIDTH + 100 || fruit.y > WORLD_HEIGHT + 300;
       const body = fruit.body as { speed?: number };
-      const settled = this.time.now - this.launchedAt > 700 && (body.speed ?? 1) < 0.05;
-      const timedOut = this.time.now - this.launchedAt > 6000;
+      const settled = this.time.now - this.launchedAt > 700 && (body.speed ?? 1) < 0.3;
+      const timedOut = this.time.now - this.launchedAt > 3000;
 
       if (offBounds || settled || timedOut) {
         fruit.destroy();
@@ -257,8 +267,12 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (!this.activeFruit && this.fruitsLeft > 0 && this.obstaclesRemaining > 0) {
-      if (this.time.now >= this.nextSpawnAt) this.spawnFruit();
+    if (this.activeFruit || this.obstaclesRemaining <= 0 || this.time.now < this.nextSpawnAt) return;
+
+    if (this.fruitsLeft > 0) {
+      this.spawnFruit();
+    } else {
+      this.showBanner("Out of fruit!\nTap to retry");
     }
   }
 }
