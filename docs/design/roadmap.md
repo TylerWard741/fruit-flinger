@@ -12,6 +12,57 @@ Fruit, not birds: each fruit type has a distinct physical personality (weight, s
 some, a special ability), launched at obstacle structures guarding targets, across a sequence of
 themed chapters.
 
+## World & Story
+
+**Antagonist faction: "The Spoilers"** — bugs/pests and mold/rot are framed as one unified villain
+faction rather than unrelated hazards, giving the whole game a consistent villain identity across
+chapters. Decided 2026-12-26.
+
+**Chapter 1: The Garden / Orchard** — where the fruit actually grows. Chosen as the opening chapter
+because it's the most intuitive starting point (fruit defending its own turf), keeps the enemy roster
+approachable (bugs read lighter than mold to open on — mold is saved for later chapters), and the
+current placeholder art (sky-blue background, green ground, brown crates) already reads as a garden
+with zero rework needed.
+
+- **Enemies (target characters, Story #17):** aphids (common/weak), beetles (armored, needs a
+  heavier fruit), locusts/grasshoppers (mobile), garden snail/slug (hides in a shell — natural fit for
+  "needs the right fruit to crack open").
+- **Chapter miniboss:** **Queen Aphid** — a tougher, authority-figure variant of the common aphid
+  enemy, as the finale of the chapter's last level. Reuses an existing enemy concept rather than
+  inventing a disconnected new creature.
+- **Obstacle materials:** chosen to fit the setting, not a fixed universal list — materials can and
+  should vary per chapter (see Obstacle plan below). For the Garden/Orchard: **wood** (fences, crates),
+  **stone** (garden walls, rocks), and **terracotta/clay** (flower pots) — all plausible things you'd
+  actually find in a garden.
+
+**Future chapters (concept only, not spec'd):** once Chapter 1 proves out the level/chapter pipeline,
+candidate next settings include a Pantry (moths, weevils — wood/cardboard/glass), a Fridge (frost-mold
+— ice/cold palette), a Market (fruit flies, rot — glass jars, wood crates), and a Picnic/Backyard (ants,
+wasps). These are rough placeholders for *where* future chapters might go, not committed designs —
+exact content gets decided when each chapter is actually picked up.
+
+**Fruit flavor: vitamins.** Every fruit in the roster gets a one-line vitamin-themed flavor note (e.g.
+"Vitamin C — citrus burst") regardless of whether it has an active special ability — keeps the health
+angle present as charm/flavor text rather than a lecture, and doesn't require every fruit to also carry
+a unique gameplay-affecting power.
+
+**Draft fruit roster (12 fruits)** — concrete material for Stories #3/#14 when picked up, not final:
+
+| Fruit | Trait | Ability idea (grounded in the real fruit) |
+|---|---|---|
+| Watermelon | Heavy hitter | — (already built) |
+| Lemon | Light, simple | — (already built, starter) |
+| Strawberry | Light, simple | Second starter fruit |
+| Orange | Medium | **Segment Split** — splits into 3 wedges mid-flight |
+| Banana | Medium, bouncy | Extra-bouncy; maybe leaves a slip hazard on landing |
+| Pineapple | Medium-heavy, spiky | **Spike Pierce** — sticks into targets instead of bouncing off |
+| Coconut | Very heavy, hard shell | Late unlock; near-immune to bounce, needs a precise hit to crack |
+| Blueberry | Tiny, clustered | Thrown as a multi-berry cluster (several small impacts at once) |
+| Grape | Tiny, clustered | Similar cluster idea to blueberry — differentiate at build time (spread pattern) or cut one |
+| Avocado | Dense, soft | Satisfying heavy "splat" on impact (mostly a visual/flavor fruit) |
+| Kiwi | Small, fast | Fills the "fast/agile" niche |
+| Chili Pepper | Spicy (stretch — botanically a fruit) | **Heat Burst** — small explosion/fire effect on impact |
+
 ## What "MVP" means now
 
 The original MVP ("prove the slingshot mechanic, one level, one fruit, placeholder art") is done —
@@ -22,10 +73,12 @@ calling it MVP, decided 2026-12-25. **MVP now means:**
 - A **large, varied fruit roster** (8–12+ fruits): physical trait variety (weight/size/bounciness) and,
   for some fruits, a tap-to-activate special ability mid-flight (splits, speed-boost, sticks-on-impact,
   etc. — exact roster decided when that story is picked up).
-- **Varied obstacles**: multiple materials (e.g. wood/glass/stone/ice) with different durability and
-  different effectiveness per fruit type, multiple structural arrangements (towers, bridges, see-saws),
-  and dedicated **target characters** distinct from the structural blocks protecting them (an
-  Angry-Birds-pig equivalent — something specific to pop, not just a pile of crates to flatten).
+- **Varied obstacles**: multiple materials, chosen per chapter to fit its setting (see World & Story —
+  Chapter 1 uses wood/stone/terracotta) with different durability and different effectiveness per fruit
+  type, multiple structural arrangements (towers, bridges, see-saws), and dedicated **target
+  characters** distinct from the structural blocks protecting them (an Angry-Birds-pig equivalent —
+  something specific to pop, not just a pile of crates to flatten; for Chapter 1 these are the garden
+  pests — see World & Story).
 - **Progression**: a 1–3 star rating per level based on performance, chapter unlock gating (clear
   enough of chapter N to open chapter N+1), and fruit unlock gating (some roster fruits start locked).
 - **Basic sound effects** (launch, impact, destroy). No music yet.
@@ -48,8 +101,9 @@ concerns, tracked as separate stories since they're different kinds of work:
 
 Three independent axes of variety, each its own story so they can be built and tuned separately:
 
-- **Material & durability** — wood/glass/stone/ice (or similar), each with an HP/durability value and
-  a fruit-type effectiveness relationship (e.g. a heavy fruit shrugs off wood but a special
+- **Material & durability** — materials are chosen per chapter to fit its setting rather than a fixed
+  universal list (Chapter 1: wood/stone/terracotta — see World & Story), each with an HP/durability
+  value and a fruit-type effectiveness relationship (e.g. a heavy fruit shrugs off wood but a special
   high-penetration fruit is what cracks stone).
 - **Structural variety** — towers, bridges, see-saws, stacked pyramids: arrangements that make Matter.js
   physics collapses look and feel different from level to level, beyond "pyramid of crates."
@@ -153,3 +207,23 @@ continuing into more issue-by-issue work, via a round of multiple-choice clarify
 - Documentation: one living roadmap doc (this file) plus GitHub epics/stories, rather than issues alone.
 - Build order: left to Claude's recommendation (see above).
 - Future chapters beyond the first: concept noted only, no themes named yet.
+
+**2026-12-26** — Tyler asked to keep brainstorming and flesh out the world/story, via collaborative
+dialogue (not a formal multiple-choice round this time, though some multiple-choice questions were
+used along the way):
+
+- Story premise: fruit defends fresh-food territory from pests and spoilage. Merges Tyler's "bugs
+  threaten crops" idea with a "kitchen/pantry uprising" idea, rather than the "anthropomorphic
+  vitamins" or "inside-the-body germs" alternatives also considered (the former would have required
+  replacing the already-built fruit roster; the latter would have required inventing a whole new
+  visual language instead of reusing simple real-world materials).
+  Tyler's vitamin idea was kept, but repurposed as flavor text for fruit abilities rather than a cast
+  swap.
+- Antagonist faction: bugs + mold/rot unified as one named faction, "The Spoilers."
+  obstacle materials no longer treated as a fixed universal list — they're chosen per chapter to fit
+  its setting, and Tyler confirmed the whole roadmap (not just materials) stays open to editing as
+  the project evolves.
+- Chapter 1 setting: Garden/Orchard, with a concrete enemy roster, a named miniboss (Queen Aphid), and
+  chapter-specific materials (wood/stone/terracotta).
+- Draft 12-fruit roster accepted as a starting point for Stories #3/#14, including named special
+  abilities for several fruits.
