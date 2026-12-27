@@ -46,7 +46,16 @@ exact content gets decided when each chapter is actually picked up.
 angle present as charm/flavor text rather than a lecture, and doesn't require every fruit to also carry
 a unique gameplay-affecting power.
 
-**Draft fruit roster (12 fruits)** — concrete material for Stories #3/#14 when picked up, not final:
+**Fruit unlocks span chapters, not just Chapter 1.** Originally the full draft roster was going to unlock
+entirely within Chapter 1, but that front-loads every new fruit into the opening chapter and leaves
+nothing new to unlock afterward. Instead, each chapter introduces its own themed subset of fruit — tied
+narratively to what you'd actually find in that chapter's setting — so the "new fruit" drip continues
+across the whole game, not just the first chapter. Grape was cut from the original 12-fruit draft (it
+duplicated Blueberry's cluster-throw idea with no clear differentiation — simpler to keep one
+cluster-type fruit than invent a second).
+
+**Chapter 1 (Garden/Orchard) roster — 5 fruits**, all things you'd plausibly grow in a backyard garden
+or orchard:
 
 | Fruit | Trait | Ability idea (grounded in the real fruit) |
 |---|---|---|
@@ -54,14 +63,30 @@ a unique gameplay-affecting power.
 | Lemon | Light, simple | — (already built, starter) |
 | Strawberry | Light, simple | Second starter fruit |
 | Orange | Medium | **Segment Split** — splits into 3 wedges mid-flight |
-| Banana | Medium, bouncy | Extra-bouncy; maybe leaves a slip hazard on landing |
-| Pineapple | Medium-heavy, spiky | **Spike Pierce** — sticks into targets instead of bouncing off |
-| Coconut | Very heavy, hard shell | Late unlock; near-immune to bounce, needs a precise hit to crack |
 | Blueberry | Tiny, clustered | Thrown as a multi-berry cluster (several small impacts at once) |
-| Grape | Tiny, clustered | Similar cluster idea to blueberry — differentiate at build time (spread pattern) or cut one |
-| Avocado | Dense, soft | Satisfying heavy "splat" on impact (mostly a visual/flavor fruit) |
-| Kiwi | Small, fast | Fills the "fast/agile" niche |
-| Chili Pepper | Spicy (stretch — botanically a fruit) | **Heat Burst** — small explosion/fire effect on impact |
+
+**Chapter 1 unlock order** (for whatever the final level count within 6–10 turns out to be): Lemon +
+Strawberry available from level 1 (starters), Watermelon unlocks level 2, Orange unlocks around the
+chapter's midpoint, Blueberry unlocks a level or two after that — all 5 available well before the
+Queen Aphid finale so the player has the full Chapter 1 kit for the miniboss fight.
+
+**Future chapters — reserved fruit, concept only (not spec'd):**
+
+| Chapter (concept) | Fruit | Trait | Ability idea |
+|---|---|---|---|
+| Market / Tropical | Banana | Medium, bouncy | Extra-bouncy; maybe leaves a slip hazard on landing |
+| Market / Tropical | Pineapple | Medium-heavy, spiky | **Spike Pierce** — sticks into targets instead of bouncing off |
+| Market / Tropical | Coconut | Very heavy, hard shell | Near-immune to bounce, needs a precise hit to crack |
+| Market / Tropical | Kiwi | Small, fast | Fills the "fast/agile" niche |
+| Pantry / Spice | Avocado | Dense, soft | Satisfying heavy "splat" on impact (mostly visual/flavor) |
+| Pantry / Spice | Chili Pepper | Spicy (stretch — botanically a fruit) | **Heat Burst** — small explosion/fire effect on impact |
+| Fridge / Picnic | *(open)* | — | Reserved slot for new fruit ideas, not the recycled 12 |
+
+These four exotic/imported fruits (banana, pineapple, coconut, kiwi) never fit "grew in your backyard"
+anyway, so holding them for a Market/Tropical-themed chapter gives them a narrative home instead of
+diluting Chapter 1. Same logic for Avocado/Chili fitting a Pantry/Spice setting. This table is a rough
+placeholder for *pacing*, not a committed design — exact chapter content gets decided when each chapter
+is actually picked up.
 
 ## What "MVP" means now
 
@@ -70,9 +95,10 @@ that was Story #2, closed. Scope has grown: Tyler wants a genuinely playable fir
 calling it MVP, decided 2026-12-25. **MVP now means:**
 
 - A full first chapter: **6–10 levels**, data-driven (see below), with a real difficulty curve.
-- A **large, varied fruit roster** (8–12+ fruits): physical trait variety (weight/size/bounciness) and,
-  for some fruits, a tap-to-activate special ability mid-flight (splits, speed-boost, sticks-on-impact,
-  etc. — exact roster decided when that story is picked up).
+- A **varied fruit roster for Chapter 1** (5 fruits — see World & Story): physical trait variety
+  (weight/size/bounciness) and, for some fruits, a tap-to-activate special ability mid-flight (splits,
+  speed-boost, sticks-on-impact, etc.). The full large/varied roster vision (8–12+ fruits) still stands,
+  but now spans multiple chapters rather than landing entirely in Chapter 1 — see World & Story.
 - **Varied obstacles**: multiple materials, chosen per chapter to fit its setting (see World & Story —
   Chapter 1 uses wood/stone/terracotta) with different durability and different effectiveness per fruit
   type, multiple structural arrangements (towers, bridges, see-saws), and dedicated **target
@@ -89,8 +115,10 @@ calling it MVP, decided 2026-12-25. **MVP now means:**
 
 ## Fruit roster plan
 
-Target: 8–12+ fruits for MVP (up from the current watermelon + planned lemon). Split into two
-concerns, tracked as separate stories since they're different kinds of work:
+Target for MVP (Chapter 1): the **5-fruit Chapter 1 roster** in World & Story (up from the current
+watermelon + planned lemon). The full 8–12+ roster vision still stands but now spans future chapters —
+see World & Story's "Future chapters — reserved fruit" table. Split into two concerns, tracked as
+separate stories since they're different kinds of work:
 
 - **Physical variety** — weight, size, bounciness/restitution. Extends the existing
   `src/config.ts` per-fruit table approach from Story #3 (trimmed to just this scope — see below).
@@ -227,3 +255,20 @@ used along the way):
   chapter-specific materials (wood/stone/terracotta).
 - Draft 12-fruit roster accepted as a starting point for Stories #3/#14, including named special
   abilities for several fruits.
+
+**2026-12-26 (cont'd)** — Continued brainstorming, focused on fruit roster depth and pacing:
+
+- Cut Grape from the draft roster — it duplicated Blueberry's cluster-throw idea with no clear
+  differentiation, and Tyler chose to keep one cluster fruit rather than invent a second ability to
+  tell them apart. Roster is now 11 fruits.
+- Caught a pacing problem: the original plan unlocked all 11 fruits within Chapter 1 alone, leaving no
+  new fruits to unlock in any later chapter. Fixed by splitting the roster across chapters instead of
+  frontloading it: **Chapter 1 (Garden/Orchard) gets its own 5-fruit subset** (Watermelon, Lemon,
+  Strawberry, Orange, Blueberry — all plausible backyard-garden fruit), and the remaining 6 are
+  **reserved for future chapters as theme-specific unlocks**: Banana/Pineapple/Coconut/Kiwi for a
+  Market/Tropical chapter (exotic/imported produce never fit "grew in your backyard" anyway), and
+  Avocado/Chili Pepper for a Pantry/Spice chapter. A Fridge/Picnic chapter slot is left open for
+  brand-new fruit ideas later rather than reusing this list a third time.
+- Chapter 1 unlock order set: Lemon + Strawberry from level 1 (starters), Watermelon at level 2, Orange
+  around the midpoint, Blueberry a level or two later — full 5-fruit kit available before the Queen
+  Aphid finale.
