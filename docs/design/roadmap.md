@@ -40,10 +40,24 @@ with zero rework needed.
   actually find in a garden.
 
 **Future chapters (concept only, not spec'd):** once Chapter 1 proves out the level/chapter pipeline,
-candidate next settings include a Pantry (moths, weevils — wood/cardboard/glass), a Fridge (frost-mold
-— ice/cold palette), a Market (fruit flies, rot — glass jars, wood crates), and a Picnic/Backyard (ants,
-wasps). These are rough placeholders for *where* future chapters might go, not committed designs —
-exact content gets decided when each chapter is actually picked up.
+two settings have enough rough shape to plan around (tied to where their reserved fruit — see below —
+narratively unlock), plus two that remain pure placeholders:
+
+- **Market / Tropical** — enemies are **fruit flies and rot/mold** (escalating past Chapter 1's bugs
+  into actual spoilage, the other half of "The Spoilers" identity). Obstacle materials: **glass jars &
+  jarred preserves** (fragile, shatters — a new material not in Chapter 1), **wood crates & shipping
+  pallets** (reuses wood in a new context), **woven baskets** (softer tumble-collapse, less "crack" than
+  wood), and **metal market-stall framework** (a new top-tier durability material, tougher than
+  Chapter 1's stone).
+- **Pantry / Spice** — enemies are **moths and weevils** (classic dry-goods pantry pests). Obstacle
+  materials: **cardboard/cereal boxes** (weakest material yet, crushes easily), **glass spice jars**
+  (reuses glass from Market in a new context), **wooden shelving/racks** (wood again, toppling shelf
+  units), and **metal canisters/tins** (a mid-tier durability option between cardboard and glass).
+- **Fridge** and **Picnic/Backyard** remain pure placeholders — no enemy/material brainstorming done yet
+  (candidates noted only: Fridge = frost-mold/ice-cold palette; Picnic/Backyard = ants, wasps).
+
+All of this is still concept-only, not committed design — exact level/structure content gets decided
+when each chapter is actually picked up for real.
 
 **Fruit flavor: vitamins.** Every fruit in the roster gets a one-line vitamin-themed flavor note (e.g.
 "Vitamin C — citrus burst") regardless of whether it has an active special ability — keeps the health
@@ -344,3 +358,13 @@ used along the way):
   aphids + locusts are "soft" (any hit destroys them), beetles + snails are "armored" (need a heavy
   fruit to crack). Full per-enemy behavior (locusts hopping, snails retreating into their shell) is a
   plausible later enhancement, not MVP scope — keeps Story #17 simpler to build and tune.
+
+**2026-12-30 (cont'd)** — Lightly fleshed out the two future chapters with reserved fruit, enough to
+sanity-check they hold up (not full designs):
+
+- Market/Tropical: enemies are fruit flies & rot/mold (escalates into the "spoilage" half of The
+  Spoilers); materials are glass jars, wood crates/pallets, woven baskets, and a new top-tier metal
+  market-stall framework.
+- Pantry/Spice: enemies are moths & weevils; materials are cardboard/cereal boxes (new weakest
+  material), glass spice jars, wooden shelving, and metal canisters/tins.
+- Fridge and Picnic/Backyard remain pure placeholders, intentionally not brainstormed yet.
