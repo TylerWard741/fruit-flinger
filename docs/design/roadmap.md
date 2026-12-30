@@ -26,7 +26,11 @@ with zero rework needed.
 
 - **Enemies (target characters, Story #17):** aphids (common/weak), beetles (armored, needs a
   heavier fruit), locusts/grasshoppers (mobile), garden snail/slug (hides in a shell — natural fit for
-  "needs the right fruit to crack open").
+  "needs the right fruit to crack open"). **Defeat model, kept simple for MVP: two tiers, not four
+  individual rules** — aphids and locusts are "soft" (any hit destroys them), beetles and snails are
+  "armored" (need a heavy fruit, e.g. Watermelon, to crack). Full 4-way differentiated behavior (locusts
+  actually hopping/moving, snails retreating into their shell) is a plausible later-pass enhancement,
+  not MVP scope.
 - **Chapter miniboss:** **Queen Aphid** — a tougher, authority-figure variant of the common aphid
   enemy, as the finale of the chapter's last level. Reuses an existing enemy concept rather than
   inventing a disconnected new creature.
@@ -134,7 +138,11 @@ Three independent axes of variety, each its own story so they can be built and t
   value and a fruit-type effectiveness relationship (e.g. a heavy fruit shrugs off wood but a special
   high-penetration fruit is what cracks stone).
 - **Structural variety** — towers, bridges, see-saws, stacked pyramids: arrangements that make Matter.js
-  physics collapses look and feel different from level to level, beyond "pyramid of crates."
+  physics collapses look and feel different from level to level, beyond "pyramid of crates." For Chapter
+  1 specifically: **garden fences/trellises** (wood, thin lattice — easy to snap through), **stacked
+  terracotta pots** (fragile tower/pyramid shapes), **stone garden walls/raised beds** (tougher barriers
+  needing a heavy fruit), and **wheelbarrows/garden carts** (a tippable, see-saw-like counterweight
+  obstacle — hit one side, the other side drops/launches something).
 - **Target characters** — a specific thing the player is actually trying to hit/pop in each level,
   separate from the structural blocks defending it. Gives levels a clear win-condition object, not just
   "destroy everything."
@@ -152,13 +160,52 @@ stories, since they both need a level format to slot into.
 On top of the level data format: a chapter groups a sequence of levels, and a level-select flow lets the
 player see/choose levels within an unlocked chapter.
 
+### Level design & pacing
+
+**Level count stays flexible within 6–10** rather than pinned to an exact number — build the data-driven
+level format first, then add levels until Chapter 1 feels complete, instead of committing to a number
+before any level exists.
+
+**Star rating = fruit efficiency**, the classic Angry Birds model: clear all target characters using as
+few fruit as possible. Each level's data defines its own star thresholds (e.g. "3 stars if cleared using
+≤3 of your 5 fruit, 2 stars if ≤4, 1 star for any clear") rather than a single global rule, since the
+right thresholds depend on that level's own fruit allotment and difficulty.
+
+**Fruit allotment is a fixed sequence per level**, defined in the level's data (e.g. "2 Lemons, then
+Watermelon, then Orange, then Blueberry") — not a budget the player freely picks from their unlocked
+roster. This is what makes the fruit-efficiency star model meaningful as a designed puzzle (the designer
+controls exactly what tools the player has and in what order), consistent with how the original Angry
+Birds and the game's existing watermelon-only level already work. It does mean every level needs its
+fruit sequence hand-tuned as part of building it — accepted as part of the cost of the data-driven
+format, not worked around.
+
+**What makes levels feel distinct from each other** (not just "the same layout, more HP"): every level
+should vary along some mix of these four axes, all already-planned stories:
+- **Target placement/protection** (how exposed vs. shielded targets are — open shots vs. bank shots)
+- **Obstacle material mix** (ratio of wood/stone/terracotta — "mostly fragile" vs. "mostly tough" levels)
+- **Structural arrangement** (towers, bridges, see-saws, pyramids — Story #16)
+- **Enemy composition** (which/how many of the 4 target characters — Story #17)
+
+A level doesn't need to vary all four at once, but no two levels in the chapter should feel identical
+across all of them — that's the actual design discipline for Chapter 1's content, not just "level 5 has
+more HP than level 4."
+
+**Queen Aphid miniboss finale** is phase-gated **and** multi-hit: the level first requires clearing her
+own guard structure (she starts shielded/inaccessible, same "destroy the structure" gameplay as any
+level), and once exposed she needs **multiple solid hits** before she's actually defeated — not a
+one-shot kill like a regular aphid. This combines structural destruction and a sustained boss fight in
+one level, giving the chapter's last level a real "finale" feel distinct from every level before it. This
+is new scope for Story #17 (target characters) beyond a regular enemy's single-hit destroy logic.
+
 ## Progression & unlocks
 
 One system, three visible effects (kept as a single story since they share the same underlying
 "stars earned" data rather than being independent subsystems):
-- Star rating (1–3) per level, based on performance.
+- Star rating (1–3) per level, based on **fruit efficiency** (fewer fruit used to clear = more stars —
+  see Level design & pacing above). Thresholds are defined per-level in that level's data.
 - Chapter N+1 unlocks once enough of chapter N is cleared.
-- Some fruits in the roster unlock via progression rather than being available from the start.
+- Some fruits in the roster unlock via progression rather than being available from the start (per
+  chapter — see World & Story's Chapter 1 unlock order and future-chapter fruit reservations).
 
 ## Audio
 
@@ -272,3 +319,28 @@ used along the way):
 - Chapter 1 unlock order set: Lemon + Strawberry from level 1 (starters), Watermelon at level 2, Orange
   around the midpoint, Blueberry a level or two later — full 5-fruit kit available before the Queen
   Aphid finale.
+
+**2026-12-29** — Brainstormed level design & pacing for Chapter 1:
+
+- Level count stays flexible within 6–10 rather than pinned to an exact number now.
+- Star rating uses the classic Angry Birds fruit-efficiency model (fewer fruit used = more stars),
+  with thresholds defined per-level rather than one global rule.
+- Fruit allotment per level is a **fixed, designed sequence** (not a free-pick budget from the unlocked
+  roster) — makes the fruit-efficiency star model a real designed puzzle, at the cost of every level
+  needing its fruit sequence hand-tuned.
+- Levels differentiate via four axes (not just raw difficulty): target placement/protection, obstacle
+  material mix, structural arrangement, and enemy composition. No requirement to vary all four per
+  level, but no two levels should be identical across all of them.
+- Queen Aphid's finale fight is phase-gated (clear her guard structure first) **and** multi-hit (needs
+  several solid hits once exposed) — new scope beyond a regular enemy's single-hit destroy logic,
+  flagged on Story #17.
+
+**2026-12-30** — Brainstormed obstacle & target depth for Chapter 1:
+
+- Structure types confirmed: garden fences/trellises (wood lattice), stacked terracotta pots (fragile
+  towers), stone garden walls/raised beds (tougher barriers), and wheelbarrows/garden carts (a tippable
+  see-saw-style counterweight obstacle). All four should appear across the chapter's levels.
+- Enemy defeat model simplified to **two tiers for MVP** rather than four individually-tuned behaviors:
+  aphids + locusts are "soft" (any hit destroys them), beetles + snails are "armored" (need a heavy
+  fruit to crack). Full per-enemy behavior (locusts hopping, snails retreating into their shell) is a
+  plausible later enhancement, not MVP scope — keeps Story #17 simpler to build and tune.
