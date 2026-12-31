@@ -1,5 +1,6 @@
 import { VALID_MATERIAL_IDS, type MaterialId } from "./materials";
 import { VALID_SHAPE_IDS, type ShapeId } from "./shapes";
+import { VALID_CHARACTER_IDS, type CharacterId } from "./characters";
 
 export type FruitType = "watermelon" | "lemon" | "strawberry" | "orange" | "blueberry";
 
@@ -23,9 +24,17 @@ export interface StructureSpec {
   materialId: MaterialId;
 }
 
+/** A target character placement — always counts toward a level's win condition. */
+export interface TargetSpec {
+  x: number;
+  y: number;
+  characterId: CharacterId;
+}
+
 export interface LevelData {
   id: string;
   obstacles: ObstacleSpec[];
+  targets: TargetSpec[];
   fruitSequence: FruitType[];
 }
 
@@ -34,6 +43,7 @@ export interface RawLevelData {
   id: string;
   obstacles?: ObstacleSpec[];
   structures?: StructureSpec[];
+  targets?: TargetSpec[];
   fruitSequence: FruitType[];
 }
 
@@ -67,6 +77,17 @@ function isStructureSpec(value: unknown): value is StructureSpec {
   );
 }
 
+function isTargetSpec(value: unknown): value is TargetSpec {
+  if (typeof value !== "object" || value === null) return false;
+  const t = value as Record<string, unknown>;
+  return (
+    typeof t.x === "number" &&
+    typeof t.y === "number" &&
+    typeof t.characterId === "string" &&
+    VALID_CHARACTER_IDS.includes(t.characterId as CharacterId)
+  );
+}
+
 /**
  * Validates data loaded from a level JSON file at runtime, since JSON (chosen over TypeScript
  * modules so levels can later be fetched from a server) has no compile-time type checking.
@@ -90,8 +111,11 @@ export function validateLevelData(data: unknown, sourceId: string): RawLevelData
   if (d.structures !== undefined && (!Array.isArray(d.structures) || !d.structures.every(isStructureSpec))) {
     throw new Error(`Level "${sourceId}" has an invalid "structures" array`);
   }
-  if (d.obstacles === undefined && d.structures === undefined) {
-    throw new Error(`Level "${sourceId}" must have at least one of "obstacles" or "structures"`);
+  if (d.targets !== undefined && (!Array.isArray(d.targets) || !d.targets.every(isTargetSpec))) {
+    throw new Error(`Level "${sourceId}" has an invalid "targets" array`);
+  }
+  if (d.obstacles === undefined && d.structures === undefined && d.targets === undefined) {
+    throw new Error(`Level "${sourceId}" must have at least one of "obstacles", "structures", or "targets"`);
   }
   if (
     !Array.isArray(d.fruitSequence) ||
