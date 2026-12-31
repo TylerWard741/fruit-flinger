@@ -6,19 +6,29 @@ import {
   SLING_ANCHOR,
   MAX_PULL_DISTANCE,
   LAUNCH_POWER,
-  FRUIT_COUNT,
   WATERMELON_RADIUS,
   OBSTACLE_DESTROY_SPEED,
 } from "../config";
 import { generateTextures } from "../textures";
+import { DEFAULT_LEVEL_ID, getLevel } from "../levels";
+import type { FruitType, LevelData } from "../levels/types";
 
 type MatterImage = Phaser.Physics.Matter.Image;
 
 const FORK_LEFT = { x: SLING_ANCHOR.x - 14, y: SLING_ANCHOR.y - 95 };
 const FORK_RIGHT = { x: SLING_ANCHOR.x + 14, y: SLING_ANCHOR.y - 95 };
 
+// Only "watermelon" exists today; this becomes a real per-fruit lookup once Story #3 (physical
+// fruit variety) lands more types.
+const FRUIT_VISUALS: Record<FruitType, { textureKey: string; radius: number }> = {
+  watermelon: { textureKey: "watermelon", radius: WATERMELON_RADIUS },
+};
+
 export class GameScene extends Phaser.Scene {
-  private fruitsLeft = FRUIT_COUNT;
+  private levelId: string = DEFAULT_LEVEL_ID;
+  private levelData!: LevelData;
+  private fruitIndex = 0;
+  private fruitsLeft = 0;
   private obstaclesRemaining = 0;
   private activeFruit: MatterImage | null = null;
   private inFlightFruit: MatterImage | null = null;
@@ -35,8 +45,16 @@ export class GameScene extends Phaser.Scene {
     super("game");
   }
 
+  init(data?: { levelId?: string }): void {
+    if (data?.levelId) {
+      this.levelId = data.levelId;
+    }
+  }
+
   create(): void {
-    this.fruitsLeft = FRUIT_COUNT;
+    this.levelData = getLevel(this.levelId);
+    this.fruitIndex = 0;
+    this.fruitsLeft = this.levelData.fruitSequence.length;
     this.obstaclesRemaining = 0;
     this.activeFruit = null;
     this.inFlightFruit = null;
@@ -90,33 +108,33 @@ export class GameScene extends Phaser.Scene {
   }
 
   private buildObstacles(): void {
-    const baseX = 980;
-    const groundY = WORLD_HEIGHT - GROUND_HEIGHT;
-    const crate = (x: number, y: number) => {
-      const img = this.matter.add.image(x, y, "crate", undefined, {
+    for (const spec of this.levelData.obstacles) {
+      const img = this.matter.add.image(spec.x, spec.y, spec.textureKey, undefined, {
         friction: 0.6,
         frictionAir: 0.01,
         restitution: 0.05,
       }) as MatterImage;
       img.setData("hp", 1);
-      this.obstaclesRemaining += 1;
-      return img;
-    };
-
-    crate(baseX, groundY - 32);
-    crate(baseX + 70, groundY - 32);
-    crate(baseX + 35, groundY - 96);
+      img.setData("isTarget", spec.isTarget);
+      if (spec.isTarget) {
+        this.obstaclesRemaining += 1;
+      }
+    }
   }
 
   private spawnFruit(): void {
-    const fruit = this.matter.add.image(SLING_ANCHOR.x, SLING_ANCHOR.y, "watermelon", undefined, {
+    const fruitType = this.levelData.fruitSequence[this.fruitIndex];
+    this.fruitIndex += 1;
+    const visual = FRUIT_VISUALS[fruitType];
+
+    const fruit = this.matter.add.image(SLING_ANCHOR.x, SLING_ANCHOR.y, visual.textureKey, undefined, {
       friction: 0.5,
       frictionAir: 0.0015,
       restitution: 0.15,
       density: 0.012,
-      circleRadius: WATERMELON_RADIUS,
+      circleRadius: visual.radius,
     }) as MatterImage;
-    fruit.setCircle(WATERMELON_RADIUS);
+    fruit.setCircle(visual.radius);
     fruit.setStatic(true);
     fruit.setDepth(10);
     this.activeFruit = fruit;
@@ -225,7 +243,9 @@ export class GameScene extends Phaser.Scene {
   private destroyObstacle(obstacle: MatterImage): void {
     if (!obstacle.active) return;
     obstacle.setData("hp", 0);
-    this.obstaclesRemaining -= 1;
+    if (obstacle.getData("isTarget")) {
+      this.obstaclesRemaining -= 1;
+    }
     this.tweens.add({
       targets: obstacle,
       alpha: 0,
