@@ -11,7 +11,7 @@ import {
 import { generateTextures } from "../textures";
 import { DEFAULT_LEVEL_ID, getLevel } from "../levels";
 import type { FruitType, LevelData } from "../levels/types";
-import { MATERIALS, getEffectiveness, type MaterialId } from "../levels/materials";
+import { MATERIALS, getEffectiveness, textureKeyFor, type MaterialId } from "../levels/materials";
 
 type MatterImage = Phaser.Physics.Matter.Image;
 
@@ -105,8 +105,8 @@ export class GameScene extends Phaser.Scene {
 
   private buildObstacles(): void {
     for (const spec of this.levelData.obstacles) {
-      const material = MATERIALS[spec.materialId];
-      const img = this.matter.add.image(spec.x, spec.y, material.textureKey, undefined, {
+      const textureKey = textureKeyFor(spec.materialId, spec.shape);
+      const img = this.matter.add.image(spec.x, spec.y, textureKey, undefined, {
         friction: 0.6,
         frictionAir: 0.01,
         restitution: 0.05,

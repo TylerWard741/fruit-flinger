@@ -1,9 +1,9 @@
 {
   "id": "level-01",
   "obstacles": [
-    { "x": 980, "y": 618, "materialId": "wood", "isTarget": true },
-    { "x": 1050, "y": 618, "materialId": "wood", "isTarget": true },
-    { "x": 1015, "y": 554, "materialId": "wood", "isTarget": true }
+    { "x": 980, "y": 618, "materialId": "wood", "shape": "crate", "isTarget": true },
+    { "x": 1050, "y": 618, "materialId": "wood", "shape": "crate", "isTarget": true },
+    { "x": 1015, "y": 554, "materialId": "wood", "shape": "crate", "isTarget": true }
   ],
   "fruitSequence": ["watermelon", "watermelon", "watermelon"]
 }

@@ -1,5 +1,40 @@
 import Phaser from "phaser";
 import { FRUIT_CONFIG, WORLD_WIDTH, GROUND_HEIGHT } from "./config";
+import { SHAPES } from "./levels/shapes";
+import { textureKeyFor } from "./levels/materials";
+
+// Draws a material's crate/plank pattern (border + a distinguishing motif) scaled to the given
+// width/height, so the same visual identity (color, border, cross-hatch/crack lines) reads at both
+// the square crate size and the long, short plank size.
+function drawWood(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
+  g.fillStyle(0x8a5a32, 1);
+  g.fillRect(0, 0, w, h);
+  g.lineStyle(4, 0x5c3a1e, 1);
+  g.strokeRect(2, 2, w - 4, h - 4);
+  g.lineBetween(0, 0, w, h);
+  g.lineBetween(w, 0, 0, h);
+}
+
+function drawTerracotta(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
+  g.fillStyle(0xc96a3a, 1);
+  g.fillRect(0, 0, w, h);
+  g.lineStyle(3, 0x8f4524, 1);
+  g.strokeRect(2, 2, w - 4, h - 4);
+  g.lineStyle(2, 0x8f4524, 0.6);
+  g.lineBetween(0, h / 2, w, h / 2);
+  g.lineBetween(w / 2, 0, w / 2, h);
+}
+
+function drawStone(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
+  g.fillStyle(0x8a8f96, 1);
+  g.fillRect(0, 0, w, h);
+  g.lineStyle(4, 0x5a5e63, 1);
+  g.strokeRect(2, 2, w - 4, h - 4);
+  g.lineStyle(2, 0x5a5e63, 0.8);
+  g.lineBetween(w * 0.15, h * 0.78, w * 0.44, h * 0.3);
+  g.lineBetween(w * 0.44, h * 0.3, w * 0.72, h * 0.68);
+  g.lineBetween(w * 0.72, h * 0.68, w * 0.91, h * 0.2);
+}
 
 export function generateTextures(scene: Phaser.Scene): void {
   const g = scene.add.graphics();
@@ -11,37 +46,18 @@ export function generateTextures(scene: Phaser.Scene): void {
   g.generateTexture("ground", WORLD_WIDTH, GROUND_HEIGHT);
   g.clear();
 
-  const blockSize = 64;
-
-  g.fillStyle(0x8a5a32, 1);
-  g.fillRect(0, 0, blockSize, blockSize);
-  g.lineStyle(4, 0x5c3a1e, 1);
-  g.strokeRect(2, 2, blockSize - 4, blockSize - 4);
-  g.lineBetween(0, 0, blockSize, blockSize);
-  g.lineBetween(blockSize, 0, 0, blockSize);
-  g.generateTexture("wood", blockSize, blockSize);
-  g.clear();
-
-  g.fillStyle(0xc96a3a, 1);
-  g.fillRect(0, 0, blockSize, blockSize);
-  g.lineStyle(3, 0x8f4524, 1);
-  g.strokeRect(2, 2, blockSize - 4, blockSize - 4);
-  g.lineStyle(2, 0x8f4524, 0.6);
-  g.lineBetween(0, blockSize / 2, blockSize, blockSize / 2);
-  g.lineBetween(blockSize / 2, 0, blockSize / 2, blockSize);
-  g.generateTexture("terracotta", blockSize, blockSize);
-  g.clear();
-
-  g.fillStyle(0x8a8f96, 1);
-  g.fillRect(0, 0, blockSize, blockSize);
-  g.lineStyle(4, 0x5a5e63, 1);
-  g.strokeRect(2, 2, blockSize - 4, blockSize - 4);
-  g.lineStyle(2, 0x5a5e63, 0.8);
-  g.lineBetween(10, 50, 28, 20);
-  g.lineBetween(28, 20, 46, 44);
-  g.lineBetween(46, 44, 58, 14);
-  g.generateTexture("stone", blockSize, blockSize);
-  g.clear();
+  const materials: Array<{ id: "wood" | "terracotta" | "stone"; draw: typeof drawWood }> = [
+    { id: "wood", draw: drawWood },
+    { id: "terracotta", draw: drawTerracotta },
+    { id: "stone", draw: drawStone },
+  ];
+  for (const { id, draw } of materials) {
+    for (const shape of [SHAPES.crate, SHAPES.plank]) {
+      draw(g, shape.width, shape.height);
+      g.generateTexture(textureKeyFor(id, shape.id), shape.width, shape.height);
+      g.clear();
+    }
+  }
 
   const wr = FRUIT_CONFIG.watermelon.radius;
   g.fillStyle(0x2f7d32, 1);
