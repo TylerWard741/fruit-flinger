@@ -12,6 +12,7 @@ import { generateTextures } from "../textures";
 import { DEFAULT_LEVEL_ID, getLevel } from "../levels";
 import type { FruitType, LevelData } from "../levels/types";
 import { MATERIALS, getEffectiveness, textureKeyFor, type MaterialId } from "../levels/materials";
+import { CHARACTERS, DEFEAT_TIERS, getCharacterEffectiveness, type CharacterId } from "../levels/characters";
 
 type MatterImage = Phaser.Physics.Matter.Image;
 
@@ -23,7 +24,7 @@ export class GameScene extends Phaser.Scene {
   private levelData!: LevelData;
   private fruitIndex = 0;
   private fruitsLeft = 0;
-  private obstaclesRemaining = 0;
+  private targetsRemaining = 0;
   private activeFruit: MatterImage | null = null;
   private activeFruitRadius = 0;
   private inFlightFruit: MatterImage | null = null;
@@ -50,7 +51,7 @@ export class GameScene extends Phaser.Scene {
     this.levelData = getLevel(this.levelId);
     this.fruitIndex = 0;
     this.fruitsLeft = this.levelData.fruitSequence.length;
-    this.obstaclesRemaining = 0;
+    this.targetsRemaining = 0;
     this.activeFruit = null;
     this.activeFruitRadius = 0;
     this.inFlightFruit = null;
@@ -76,6 +77,7 @@ export class GameScene extends Phaser.Scene {
     this.bandFront = this.add.graphics().setDepth(16);
 
     this.buildObstacles();
+    this.buildTargets();
     this.spawnFruit();
 
     this.hud = this.add
@@ -114,8 +116,24 @@ export class GameScene extends Phaser.Scene {
       img.setData("materialId", spec.materialId);
       img.setData("isTarget", spec.isTarget);
       if (spec.isTarget) {
-        this.obstaclesRemaining += 1;
+        this.targetsRemaining += 1;
       }
+    }
+  }
+
+  private buildTargets(): void {
+    for (const spec of this.levelData.targets) {
+      const character = CHARACTERS[spec.characterId];
+      const img = this.matter.add.image(spec.x, spec.y, character.textureKey, undefined, {
+        friction: 0.6,
+        frictionAir: 0.01,
+        restitution: 0.05,
+        circleRadius: character.radius,
+      }) as MatterImage;
+      img.setCircle(character.radius);
+      img.setData("characterId", spec.characterId);
+      img.setData("isTarget", true);
+      this.targetsRemaining += 1;
     }
   }
 
@@ -232,28 +250,38 @@ export class GameScene extends Phaser.Scene {
         const other = body === pair.bodyA ? pair.bodyB : pair.bodyA;
         const speed = body.speed ?? 0;
         const hitter = body.gameObject as MatterImage | undefined;
-        const obstacle = other.gameObject as MatterImage | undefined;
-        const materialId = obstacle?.getData ? (obstacle.getData("materialId") as MaterialId | undefined) : undefined;
-        if (!obstacle || !materialId) continue;
+        const target = other.gameObject as MatterImage | undefined;
+        if (!target) continue;
 
         const fruitType = hitter?.getData ? (hitter.getData("fruitType") as FruitType | undefined) : undefined;
-        const effectiveness = fruitType ? getEffectiveness(fruitType, materialId) : 1.0;
-        if (speed * effectiveness > MATERIALS[materialId].destroySpeedThreshold) {
-          this.destroyObstacle(obstacle);
+        const materialId = target.getData ? (target.getData("materialId") as MaterialId | undefined) : undefined;
+        const characterId = target.getData ? (target.getData("characterId") as CharacterId | undefined) : undefined;
+
+        if (materialId) {
+          const effectiveness = fruitType ? getEffectiveness(fruitType, materialId) : 1.0;
+          if (speed * effectiveness > MATERIALS[materialId].destroySpeedThreshold) {
+            this.destroyEntity(target);
+          }
+        } else if (characterId) {
+          const tier = CHARACTERS[characterId].tier;
+          const effectiveness = fruitType ? getCharacterEffectiveness(fruitType, tier) : 1.0;
+          if (speed * effectiveness > DEFEAT_TIERS[tier].destroySpeedThreshold) {
+            this.destroyEntity(target);
+          }
         }
       }
     }
   }
 
-  private destroyObstacle(obstacle: MatterImage): void {
+  private destroyEntity(obstacle: MatterImage): void {
     if (!obstacle.active) return;
     // Set synchronously, not just via the tween's eventual obstacle.destroy() below: a single
     // hard hit can register more than one collision event in the same physics step (multiple
     // contact points), and without this, each would pass the obstacle.active guard above before
-    // the 220ms tween completes, double-decrementing obstaclesRemaining.
+    // the 220ms tween completes, double-decrementing targetsRemaining.
     obstacle.setActive(false);
     if (obstacle.getData("isTarget")) {
-      this.obstaclesRemaining -= 1;
+      this.targetsRemaining -= 1;
     }
     this.tweens.add({
       targets: obstacle,
@@ -263,13 +291,13 @@ export class GameScene extends Phaser.Scene {
       onComplete: () => obstacle.destroy(),
     });
     this.updateHud();
-    if (this.obstaclesRemaining <= 0) {
+    if (this.targetsRemaining <= 0) {
       this.showBanner("Level complete!\nTap to play again");
     }
   }
 
   private updateHud(): void {
-    this.hud.setText(`Fruit left: ${this.fruitsLeft}   Targets: ${this.obstaclesRemaining}`);
+    this.hud.setText(`Fruit left: ${this.fruitsLeft}   Targets: ${this.targetsRemaining}`);
   }
 
   private showBanner(text: string): void {
@@ -296,7 +324,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (this.activeFruit || this.obstaclesRemaining <= 0 || this.time.now < this.nextSpawnAt) return;
+    if (this.activeFruit || this.targetsRemaining <= 0 || this.time.now < this.nextSpawnAt) return;
 
     if (this.fruitsLeft > 0) {
       this.spawnFruit();

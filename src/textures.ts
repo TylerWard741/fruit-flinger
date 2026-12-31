@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { FRUIT_CONFIG, WORLD_WIDTH, GROUND_HEIGHT } from "./config";
 import { SHAPES } from "./levels/shapes";
 import { textureKeyFor } from "./levels/materials";
+import { CHARACTERS } from "./levels/characters";
 
 // Draws a material's crate/plank pattern (border + a distinguishing motif) scaled to the given
 // width/height, so the same visual identity (color, border, cross-hatch/crack lines) reads at both
@@ -36,6 +37,56 @@ function drawStone(g: Phaser.GameObjects.Graphics, w: number, h: number): void {
   g.lineBetween(w * 0.72, h * 0.68, w * 0.91, h * 0.2);
 }
 
+// Simple black dot eyes on a round body, shared by all 4 characters so each only needs to vary
+// body color/shell motif to still read distinctly from the plain-circle fruit (no eyes/face) and
+// the square/rect crate-and-plank obstacles.
+function drawEyes(g: Phaser.GameObjects.Graphics, r: number): void {
+  g.fillStyle(0x1a1a1a, 1);
+  g.fillCircle(r - r * 0.35, r - r * 0.5, r * 0.12);
+  g.fillCircle(r + r * 0.35, r - r * 0.5, r * 0.12);
+}
+
+function drawAphid(g: Phaser.GameObjects.Graphics, r: number): void {
+  g.fillStyle(0x9ccb4a, 1);
+  g.fillCircle(r, r, r);
+  g.lineStyle(2, 0x5a7a22, 1);
+  g.lineBetween(r - r * 0.3, r - r * 0.8, r - r * 0.55, r - r * 1.15);
+  g.lineBetween(r + r * 0.3, r - r * 0.8, r + r * 0.55, r - r * 1.15);
+  drawEyes(g, r);
+}
+
+function drawLocust(g: Phaser.GameObjects.Graphics, r: number): void {
+  g.fillStyle(0x6b8e3f, 1);
+  g.fillEllipse(r, r, r * 1.9, r * 1.5);
+  g.lineStyle(2, 0x44591f, 0.8);
+  g.lineBetween(r - r * 0.6, r, r + r * 0.6, r);
+  drawEyes(g, r);
+}
+
+function drawBeetle(g: Phaser.GameObjects.Graphics, r: number): void {
+  g.fillStyle(0x2b2318, 1);
+  g.fillCircle(r, r, r);
+  g.lineStyle(2.5, 0x14110b, 1);
+  g.lineBetween(r, r - r * 0.85, r, r + r * 0.85);
+  g.fillStyle(0x4a3f2a, 0.6);
+  g.fillCircle(r - r * 0.35, r - r * 0.4, r * 0.25);
+  drawEyes(g, r);
+}
+
+function drawSnail(g: Phaser.GameObjects.Graphics, r: number): void {
+  g.fillStyle(0x8a6a3d, 1);
+  g.fillCircle(r, r, r);
+  const shellColors = [0xc9a35f, 0xa8814a, 0x8a6a3d];
+  for (let i = 0; i < shellColors.length; i++) {
+    const ringR = r * (0.7 - i * 0.22);
+    g.lineStyle(3, shellColors[i], 1);
+    g.strokeCircle(r, r, ringR);
+  }
+  g.lineStyle(2, 0x5a4428, 1);
+  g.lineBetween(r - r * 0.25, r - r * 0.85, r - r * 0.25, r - r * 1.1);
+  g.lineBetween(r + r * 0.25, r - r * 0.85, r + r * 0.25, r - r * 1.1);
+}
+
 export function generateTextures(scene: Phaser.Scene): void {
   const g = scene.add.graphics();
 
@@ -57,6 +108,18 @@ export function generateTextures(scene: Phaser.Scene): void {
       g.generateTexture(textureKeyFor(id, shape.id), shape.width, shape.height);
       g.clear();
     }
+  }
+
+  const characterDraws: Record<string, (g: Phaser.GameObjects.Graphics, r: number) => void> = {
+    aphid: drawAphid,
+    locust: drawLocust,
+    beetle: drawBeetle,
+    snail: drawSnail,
+  };
+  for (const character of Object.values(CHARACTERS)) {
+    characterDraws[character.id](g, character.radius);
+    g.generateTexture(character.textureKey, character.radius * 2, character.radius * 2);
+    g.clear();
   }
 
   const wr = FRUIT_CONFIG.watermelon.radius;

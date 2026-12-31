@@ -1,0 +1,11 @@
+{
+  "id": "level-04",
+  "obstacles": [
+    { "x": 1100, "y": 618, "materialId": "wood", "shape": "crate", "isTarget": false }
+  ],
+  "targets": [
+    { "x": 950, "y": 630, "characterId": "aphid" },
+    { "x": 1160, "y": 624, "characterId": "beetle" }
+  ],
+  "fruitSequence": ["lemon", "watermelon", "watermelon", "watermelon"]
+}
