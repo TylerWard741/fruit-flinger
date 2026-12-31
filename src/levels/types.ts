@@ -1,9 +1,11 @@
+import { VALID_MATERIAL_IDS, type MaterialId } from "./materials";
+
 export type FruitType = "watermelon";
 
 export interface ObstacleSpec {
   x: number;
   y: number;
-  textureKey: string;
+  materialId: MaterialId;
   isTarget: boolean;
 }
 
@@ -21,7 +23,8 @@ function isObstacleSpec(value: unknown): value is ObstacleSpec {
   return (
     typeof o.x === "number" &&
     typeof o.y === "number" &&
-    typeof o.textureKey === "string" &&
+    typeof o.materialId === "string" &&
+    VALID_MATERIAL_IDS.includes(o.materialId as MaterialId) &&
     typeof o.isTarget === "boolean"
   );
 }

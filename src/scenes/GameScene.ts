@@ -7,11 +7,11 @@ import {
   MAX_PULL_DISTANCE,
   LAUNCH_POWER,
   WATERMELON_RADIUS,
-  OBSTACLE_DESTROY_SPEED,
 } from "../config";
 import { generateTextures } from "../textures";
 import { DEFAULT_LEVEL_ID, getLevel } from "../levels";
 import type { FruitType, LevelData } from "../levels/types";
+import { MATERIALS, getEffectiveness, type MaterialId } from "../levels/materials";
 
 type MatterImage = Phaser.Physics.Matter.Image;
 
@@ -109,12 +109,13 @@ export class GameScene extends Phaser.Scene {
 
   private buildObstacles(): void {
     for (const spec of this.levelData.obstacles) {
-      const img = this.matter.add.image(spec.x, spec.y, spec.textureKey, undefined, {
+      const material = MATERIALS[spec.materialId];
+      const img = this.matter.add.image(spec.x, spec.y, material.textureKey, undefined, {
         friction: 0.6,
         frictionAir: 0.01,
         restitution: 0.05,
       }) as MatterImage;
-      img.setData("hp", 1);
+      img.setData("materialId", spec.materialId);
       img.setData("isTarget", spec.isTarget);
       if (spec.isTarget) {
         this.obstaclesRemaining += 1;
@@ -135,6 +136,7 @@ export class GameScene extends Phaser.Scene {
       circleRadius: visual.radius,
     }) as MatterImage;
     fruit.setCircle(visual.radius);
+    fruit.setData("fruitType", fruitType);
     fruit.setStatic(true);
     fruit.setDepth(10);
     this.activeFruit = fruit;
@@ -232,9 +234,15 @@ export class GameScene extends Phaser.Scene {
       for (const body of bodies) {
         const other = body === pair.bodyA ? pair.bodyB : pair.bodyA;
         const speed = body.speed ?? 0;
-        const gameObject = other.gameObject as MatterImage | undefined;
-        if (gameObject?.getData && gameObject.getData("hp") !== undefined && speed > OBSTACLE_DESTROY_SPEED) {
-          this.destroyObstacle(gameObject);
+        const hitter = body.gameObject as MatterImage | undefined;
+        const obstacle = other.gameObject as MatterImage | undefined;
+        const materialId = obstacle?.getData ? (obstacle.getData("materialId") as MaterialId | undefined) : undefined;
+        if (!obstacle || !materialId) continue;
+
+        const fruitType = hitter?.getData ? (hitter.getData("fruitType") as FruitType | undefined) : undefined;
+        const effectiveness = fruitType ? getEffectiveness(fruitType, materialId) : 1.0;
+        if (speed * effectiveness > MATERIALS[materialId].destroySpeedThreshold) {
+          this.destroyObstacle(obstacle);
         }
       }
     }
@@ -242,7 +250,6 @@ export class GameScene extends Phaser.Scene {
 
   private destroyObstacle(obstacle: MatterImage): void {
     if (!obstacle.active) return;
-    obstacle.setData("hp", 0);
     if (obstacle.getData("isTarget")) {
       this.obstaclesRemaining -= 1;
     }
