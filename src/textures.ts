@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { WATERMELON_RADIUS, WORLD_WIDTH, GROUND_HEIGHT } from "./config";
+import { FRUIT_CONFIG, WORLD_WIDTH, GROUND_HEIGHT } from "./config";
 
 export function generateTextures(scene: Phaser.Scene): void {
   const g = scene.add.graphics();
@@ -43,17 +43,63 @@ export function generateTextures(scene: Phaser.Scene): void {
   g.generateTexture("stone", blockSize, blockSize);
   g.clear();
 
-  const r = WATERMELON_RADIUS;
+  const wr = FRUIT_CONFIG.watermelon.radius;
   g.fillStyle(0x2f7d32, 1);
-  g.fillCircle(r, r, r);
+  g.fillCircle(wr, wr, wr);
   g.fillStyle(0x3fa045, 1);
   for (let i = 0; i < 6; i++) {
     const angle = (i / 6) * Math.PI * 2;
-    g.fillRect(r - 3 + Math.cos(angle) * r * 0.6, r - 3 + Math.sin(angle) * r * 0.6, 6, 6);
+    g.fillRect(wr - 3 + Math.cos(angle) * wr * 0.6, wr - 3 + Math.sin(angle) * wr * 0.6, 6, 6);
   }
   g.fillStyle(0xffffff, 0.35);
-  g.fillCircle(r - r * 0.4, r - r * 0.4, r * 0.3);
-  g.generateTexture("watermelon", r * 2, r * 2);
+  g.fillCircle(wr - wr * 0.4, wr - wr * 0.4, wr * 0.3);
+  g.generateTexture("watermelon", wr * 2, wr * 2);
+  g.clear();
+
+  const lr = FRUIT_CONFIG.lemon.radius;
+  g.fillStyle(0xf4d13f, 1);
+  g.fillCircle(lr, lr, lr);
+  g.fillStyle(0xfbe98a, 1);
+  g.fillCircle(lr - lr * 0.3, lr - lr * 0.3, lr * 0.35);
+  g.fillStyle(0xc9a227, 1);
+  g.fillCircle(lr, lr * 0.25, lr * 0.15);
+  g.generateTexture("lemon", lr * 2, lr * 2);
+  g.clear();
+
+  const sr = FRUIT_CONFIG.strawberry.radius;
+  g.fillStyle(0xe5394b, 1);
+  g.fillCircle(sr, sr, sr);
+  g.fillStyle(0xf6c445, 1);
+  for (let i = 0; i < 7; i++) {
+    const angle = (i / 7) * Math.PI * 2;
+    g.fillCircle(sr + Math.cos(angle) * sr * 0.55, sr + Math.sin(angle) * sr * 0.55, 1.4);
+  }
+  g.fillStyle(0x3fa045, 1);
+  g.fillTriangle(sr - sr * 0.5, sr - sr * 0.7, sr + sr * 0.5, sr - sr * 0.7, sr, sr - sr * 1.15);
+  g.generateTexture("strawberry", sr * 2, sr * 2);
+  g.clear();
+
+  const orangeR = FRUIT_CONFIG.orange.radius;
+  g.fillStyle(0xf39c12, 1);
+  g.fillCircle(orangeR, orangeR, orangeR);
+  g.lineStyle(1.5, 0xd98610, 0.6);
+  for (let i = 0; i < 5; i++) {
+    const angle = (i / 5) * Math.PI * 2;
+    g.lineBetween(orangeR, orangeR, orangeR + Math.cos(angle) * orangeR, orangeR + Math.sin(angle) * orangeR);
+  }
+  g.fillStyle(0xb5730c, 1);
+  g.fillCircle(orangeR, orangeR * 0.3, orangeR * 0.12);
+  g.generateTexture("orange", orangeR * 2, orangeR * 2);
+  g.clear();
+
+  const br = FRUIT_CONFIG.blueberry.radius;
+  g.fillStyle(0x3b4a9c, 1);
+  g.fillCircle(br, br, br);
+  g.fillStyle(0x6b78c9, 1);
+  g.fillCircle(br - br * 0.3, br - br * 0.3, br * 0.4);
+  g.fillStyle(0x263166, 1);
+  g.fillCircle(br, br * 0.25, br * 0.18);
+  g.generateTexture("blueberry", br * 2, br * 2);
   g.clear();
 
   g.fillStyle(0x6b4226, 1);

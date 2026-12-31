@@ -1,6 +1,6 @@
 import { VALID_MATERIAL_IDS, type MaterialId } from "./materials";
 
-export type FruitType = "watermelon";
+export type FruitType = "watermelon" | "lemon" | "strawberry" | "orange" | "blueberry";
 
 export interface ObstacleSpec {
   x: number;
@@ -15,7 +15,7 @@ export interface LevelData {
   fruitSequence: FruitType[];
 }
 
-const VALID_FRUIT_TYPES: readonly FruitType[] = ["watermelon"];
+const VALID_FRUIT_TYPES: readonly FruitType[] = ["watermelon", "lemon", "strawberry", "orange", "blueberry"];
 
 function isObstacleSpec(value: unknown): value is ObstacleSpec {
   if (typeof value !== "object" || value === null) return false;

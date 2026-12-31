@@ -6,7 +6,7 @@ import {
   SLING_ANCHOR,
   MAX_PULL_DISTANCE,
   LAUNCH_POWER,
-  WATERMELON_RADIUS,
+  FRUIT_CONFIG,
 } from "../config";
 import { generateTextures } from "../textures";
 import { DEFAULT_LEVEL_ID, getLevel } from "../levels";
@@ -18,12 +18,6 @@ type MatterImage = Phaser.Physics.Matter.Image;
 const FORK_LEFT = { x: SLING_ANCHOR.x - 14, y: SLING_ANCHOR.y - 95 };
 const FORK_RIGHT = { x: SLING_ANCHOR.x + 14, y: SLING_ANCHOR.y - 95 };
 
-// Only "watermelon" exists today; this becomes a real per-fruit lookup once Story #3 (physical
-// fruit variety) lands more types.
-const FRUIT_VISUALS: Record<FruitType, { textureKey: string; radius: number }> = {
-  watermelon: { textureKey: "watermelon", radius: WATERMELON_RADIUS },
-};
-
 export class GameScene extends Phaser.Scene {
   private levelId: string = DEFAULT_LEVEL_ID;
   private levelData!: LevelData;
@@ -31,6 +25,7 @@ export class GameScene extends Phaser.Scene {
   private fruitsLeft = 0;
   private obstaclesRemaining = 0;
   private activeFruit: MatterImage | null = null;
+  private activeFruitRadius = 0;
   private inFlightFruit: MatterImage | null = null;
   private isDragging = false;
   private launchedAt = 0;
@@ -57,6 +52,7 @@ export class GameScene extends Phaser.Scene {
     this.fruitsLeft = this.levelData.fruitSequence.length;
     this.obstaclesRemaining = 0;
     this.activeFruit = null;
+    this.activeFruitRadius = 0;
     this.inFlightFruit = null;
     this.isDragging = false;
     this.launchedAt = 0;
@@ -126,20 +122,21 @@ export class GameScene extends Phaser.Scene {
   private spawnFruit(): void {
     const fruitType = this.levelData.fruitSequence[this.fruitIndex];
     this.fruitIndex += 1;
-    const visual = FRUIT_VISUALS[fruitType];
+    const config = FRUIT_CONFIG[fruitType];
 
-    const fruit = this.matter.add.image(SLING_ANCHOR.x, SLING_ANCHOR.y, visual.textureKey, undefined, {
-      friction: 0.5,
-      frictionAir: 0.0015,
-      restitution: 0.15,
-      density: 0.012,
-      circleRadius: visual.radius,
+    const fruit = this.matter.add.image(SLING_ANCHOR.x, SLING_ANCHOR.y, config.textureKey, undefined, {
+      friction: config.friction,
+      frictionAir: config.frictionAir,
+      restitution: config.restitution,
+      density: config.density,
+      circleRadius: config.radius,
     }) as MatterImage;
-    fruit.setCircle(visual.radius);
+    fruit.setCircle(config.radius);
     fruit.setData("fruitType", fruitType);
     fruit.setStatic(true);
     fruit.setDepth(10);
     this.activeFruit = fruit;
+    this.activeFruitRadius = config.radius;
     this.drawBands(SLING_ANCHOR.x, SLING_ANCHOR.y);
   }
 
@@ -162,7 +159,7 @@ export class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     if (!this.activeFruit) return;
     const dist = Phaser.Math.Distance.Between(pointer.worldX, pointer.worldY, this.activeFruit.x, this.activeFruit.y);
-    if (dist <= WATERMELON_RADIUS * 2.2) {
+    if (dist <= this.activeFruitRadius * 2.2) {
       this.isDragging = true;
     }
   }
@@ -250,6 +247,11 @@ export class GameScene extends Phaser.Scene {
 
   private destroyObstacle(obstacle: MatterImage): void {
     if (!obstacle.active) return;
+    // Set synchronously, not just via the tween's eventual obstacle.destroy() below: a single
+    // hard hit can register more than one collision event in the same physics step (multiple
+    // contact points), and without this, each would pass the obstacle.active guard above before
+    // the 220ms tween completes, double-decrementing obstaclesRemaining.
+    obstacle.setActive(false);
     if (obstacle.getData("isTarget")) {
       this.obstaclesRemaining -= 1;
     }
