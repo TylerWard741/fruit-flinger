@@ -1,0 +1,20 @@
+{
+  "id": "level-03",
+  "structures": [
+    { "type": "tower", "x": 900, "groundY": 618, "materialId": "stone" },
+    { "type": "bridge", "x": 1030, "groundY": 618, "materialId": "wood" },
+    { "type": "seesaw", "x": 1160, "groundY": 618, "materialId": "terracotta" }
+  ],
+  "fruitSequence": [
+    "watermelon",
+    "watermelon",
+    "watermelon",
+    "watermelon",
+    "watermelon",
+    "watermelon",
+    "watermelon",
+    "watermelon",
+    "watermelon",
+    "watermelon"
+  ]
+}

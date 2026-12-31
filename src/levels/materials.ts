@@ -1,4 +1,5 @@
 import type { FruitType } from "./types";
+import type { ShapeId } from "./shapes";
 
 export type MaterialId = "wood" | "stone" | "terracotta";
 
@@ -15,6 +16,14 @@ export const MATERIALS: Record<MaterialId, MaterialDef> = {
 };
 
 export const VALID_MATERIAL_IDS: readonly MaterialId[] = ["wood", "stone", "terracotta"];
+
+// Each material has one texture per shape (e.g. "wood" for a crate, "wood-plank" for a plank),
+// generated in textures.ts. Centralized here since both textures.ts (generating) and GameScene.ts
+// (spawning) need to agree on the same key.
+export function textureKeyFor(materialId: MaterialId, shapeId: ShapeId): string {
+  const base = MATERIALS[materialId].textureKey;
+  return shapeId === "crate" ? base : `${base}-${shapeId}`;
+}
 
 // Multiplier applied to a hit's speed before comparing it to the material's destroySpeedThreshold.
 // 1.0 (the default for any material not listed for a given fruit) means no change; below 1.0 means
