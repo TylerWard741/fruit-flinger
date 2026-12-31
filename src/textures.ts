@@ -11,14 +11,36 @@ export function generateTextures(scene: Phaser.Scene): void {
   g.generateTexture("ground", WORLD_WIDTH, GROUND_HEIGHT);
   g.clear();
 
-  const crateSize = 64;
+  const blockSize = 64;
+
   g.fillStyle(0x8a5a32, 1);
-  g.fillRect(0, 0, crateSize, crateSize);
+  g.fillRect(0, 0, blockSize, blockSize);
   g.lineStyle(4, 0x5c3a1e, 1);
-  g.strokeRect(2, 2, crateSize - 4, crateSize - 4);
-  g.lineBetween(0, 0, crateSize, crateSize);
-  g.lineBetween(crateSize, 0, 0, crateSize);
-  g.generateTexture("crate", crateSize, crateSize);
+  g.strokeRect(2, 2, blockSize - 4, blockSize - 4);
+  g.lineBetween(0, 0, blockSize, blockSize);
+  g.lineBetween(blockSize, 0, 0, blockSize);
+  g.generateTexture("wood", blockSize, blockSize);
+  g.clear();
+
+  g.fillStyle(0xc96a3a, 1);
+  g.fillRect(0, 0, blockSize, blockSize);
+  g.lineStyle(3, 0x8f4524, 1);
+  g.strokeRect(2, 2, blockSize - 4, blockSize - 4);
+  g.lineStyle(2, 0x8f4524, 0.6);
+  g.lineBetween(0, blockSize / 2, blockSize, blockSize / 2);
+  g.lineBetween(blockSize / 2, 0, blockSize / 2, blockSize);
+  g.generateTexture("terracotta", blockSize, blockSize);
+  g.clear();
+
+  g.fillStyle(0x8a8f96, 1);
+  g.fillRect(0, 0, blockSize, blockSize);
+  g.lineStyle(4, 0x5a5e63, 1);
+  g.strokeRect(2, 2, blockSize - 4, blockSize - 4);
+  g.lineStyle(2, 0x5a5e63, 0.8);
+  g.lineBetween(10, 50, 28, 20);
+  g.lineBetween(28, 20, 46, 44);
+  g.lineBetween(46, 44, 58, 14);
+  g.generateTexture("stone", blockSize, blockSize);
   g.clear();
 
   const r = WATERMELON_RADIUS;

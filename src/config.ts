@@ -7,5 +7,3 @@ export const MAX_PULL_DISTANCE = 160;
 export const LAUNCH_POWER = 32;
 
 export const WATERMELON_RADIUS = 30;
-
-export const OBSTACLE_DESTROY_SPEED = 6;
