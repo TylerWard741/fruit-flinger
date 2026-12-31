@@ -17,10 +17,11 @@ export interface FruitConfig {
   frictionAir: number;
 }
 
-// Each fruit's radius/density/frictionAir is what actually differentiates its destructive power under
-// the single-speed-threshold destroy check (Story #15): a smaller, lighter fruit with more air drag
-// loses more speed over the same sling-to-target distance, so it arrives meaningfully slower than
-// watermelon even from an identical pull. Watermelon's values are unchanged from before this story.
+// Radius/density/restitution/frictionAir vary per fruit for feel, trajectory shape, and visual
+// distinction. Destroy capability is NOT driven by these (air drag over a typical level's short
+// sling-to-target distance barely changes impact speed) — it's driven by the explicit fruit-vs-material
+// effectiveness multiplier in levels/materials.ts. Watermelon's values are unchanged from before this
+// story.
 export const FRUIT_CONFIG: Record<FruitType, FruitConfig> = {
   watermelon: { textureKey: "watermelon", radius: 30, density: 0.012, restitution: 0.15, friction: 0.5, frictionAir: 0.0015 },
   lemon: { textureKey: "lemon", radius: 16, density: 0.006, restitution: 0.45, friction: 0.4, frictionAir: 0.004 },
