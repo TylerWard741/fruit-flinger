@@ -87,15 +87,18 @@ function buildSeesaw({ x, groundY, materialId }: StructureSpec): ObstacleSpec[] 
 
 // A 3-leg, 2-span shelf run: reuses the bridge's own proven-stable leg/plank geometry twice over
 // (each plank spans exactly one bridge-proportioned gap between 2 adjacent legs), rather than
-// inventing a new stacking geometry. Reads as a longer stall counter/shelving run, not just a single
-// short bridge, and collapses in a genuinely different, partial/asymmetric way a single bridge can't:
-// knocking out the shared middle leg drops both planks at once, while knocking out either end leg
-// drops only the one plank next to it, leaving the other span standing on its remaining two legs.
-// (An earlier design rested 1-2 "goods" crates directly on top of a single shelf plank; verified via
-// Playwright that resting anything on top of a plank was consistently unstable in this engine/config --
-// the crates slowly tipped onto their sides over ~1-2s even fully within the plank's footprint and
-// well clear of each other -- so the design was changed to never stack a body on a plank at all,
-// keeping only the leg/plank contact shape an existing `bridge` already relies on.)
+// inventing a new stacking geometry. Reads as a longer stall counter/shelving run, not a single short
+// bridge -- a genuinely different footprint and piece count (5 pieces across 2 spans vs a bridge's 3
+// across 1). Verified via Playwright that destroying a leg doesn't visibly drop its neighboring plank
+// any more than destroying a leg of the existing `bridge` already does -- confirmed that's a
+// pre-existing engine/config trait (every obstacle settles slightly below its spawn height, leaving an
+// elevated plank resting against the ground itself), not a gap specific to this shape, and out of scope
+// to fix here. This shape's distinctiveness is its layout, not a collapse animation neither it nor
+// `bridge` actually produces. (An earlier design rested 1-2 "goods" crates directly on top of a single
+// shelf plank; verified via Playwright that resting anything on top of a plank was separately unstable
+// in this engine/config -- the crates slowly tipped onto their sides over ~1-2s even fully within the
+// plank's footprint and well clear of each other -- so the design was changed to never stack a body on
+// a plank at all, keeping only the leg/plank contact shape `bridge` already relies on.)
 function buildShelf({ x, groundY, materialId }: StructureSpec): ObstacleSpec[] {
   const { height: crateH } = SHAPES.crate;
   const { height: plankH } = SHAPES.plank;
