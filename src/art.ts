@@ -1,0 +1,92 @@
+import type { FruitType } from "./levels/types";
+import type { MaterialId } from "./levels/materials";
+import type { CharacterId } from "./levels/characters";
+
+export const ART_KEYS = {
+  watermelon: "art-watermelon",
+  lemon: "art-lemon",
+  strawberry: "art-strawberry",
+  orange: "art-orange",
+  blueberry: "art-blueberry",
+  "wood-crate": "art-wood-crate",
+  "wood-plank": "art-wood-plank",
+  "terracotta-crate": "art-terracotta-crate",
+  "terracotta-plank": "art-terracotta-plank",
+  "stone-crate": "art-stone-crate",
+  "stone-plank": "art-stone-plank",
+  "char-aphid": "art-char-aphid",
+  "char-locust": "art-char-locust",
+  "char-beetle": "art-char-beetle",
+  "char-snail": "art-char-snail",
+  ground: "art-ground",
+  sky: "art-sky",
+  slingPost: "art-sling-post",
+  shard: "art-shard",
+  droplet: "art-droplet",
+} as const;
+
+// Oversample factor for small/foreground assets: the game canvas is a fixed-size backing store
+// (main.ts) that gets CSS-scaled up to fill larger/high-DPI phone screens, so loading a texture at
+// exactly its logical display size would visibly soften once stretched. Callers load at
+// logicalSize * ART_OVERSAMPLE, then call setDisplaySize(logicalW, logicalH) to scale back down —
+// same technique already used for ability-split fruit pieces (see triggerAbility in GameScene).
+export const ART_OVERSAMPLE = 3;
+
+export function loadArt(scene: Phaser.Scene): void {
+  const small = (key: keyof typeof ART_KEYS, file: string, w: number, h: number) => {
+    scene.load.svg(ART_KEYS[key], `art/${file}`, { width: w * ART_OVERSAMPLE, height: h * ART_OVERSAMPLE });
+  };
+
+  small("watermelon", "watermelon.svg", 60, 60);
+  small("lemon", "lemon.svg", 32, 32);
+  small("strawberry", "strawberry.svg", 28, 28);
+  small("orange", "orange.svg", 48, 48);
+  small("blueberry", "blueberry.svg", 16, 16);
+
+  small("wood-crate", "wood-crate.svg", 64, 64);
+  small("wood-plank", "wood-plank.svg", 150, 26);
+  small("terracotta-crate", "terracotta-crate.svg", 64, 64);
+  small("terracotta-plank", "terracotta-plank.svg", 150, 26);
+  small("stone-crate", "stone-crate.svg", 64, 64);
+  small("stone-plank", "stone-plank.svg", 150, 26);
+
+  small("char-aphid", "char-aphid.svg", 40, 40);
+  small("char-locust", "char-locust.svg", 44, 44);
+  small("char-beetle", "char-beetle.svg", 52, 52);
+  small("char-snail", "char-snail.svg", 48, 48);
+
+  small("slingPost", "sling-post.svg", 18, 220);
+  small("shard", "shard.svg", 24, 24);
+  small("droplet", "droplet.svg", 20, 24);
+
+  // Ground/sky are authored at their full world-pixel size already — no oversample needed.
+  scene.load.svg(ART_KEYS.ground, "art/ground.svg", { width: 1280, height: 70 });
+  scene.load.svg(ART_KEYS.sky, "art/sky.svg", { width: 1280, height: 720 });
+}
+
+export function materialShapeArtKey(materialId: MaterialId, shapeId: "crate" | "plank"): string {
+  return ART_KEYS[`${materialId}-${shapeId}` as keyof typeof ART_KEYS];
+}
+
+// Tint colors for destruction FX (shard/droplet bursts) — not used for the main asset fill itself,
+// only to recolor the neutral white-to-gray shard/droplet shapes per destroyed entity.
+export const FRUIT_SPLAT_COLOR: Record<FruitType, number> = {
+  watermelon: 0xe8546a,
+  lemon: 0xf4d13f,
+  strawberry: 0xcf2a3f,
+  orange: 0xf39c12,
+  blueberry: 0x3b4a9c,
+};
+
+export const MATERIAL_SHARD_COLOR: Record<MaterialId, number> = {
+  wood: 0x8a5a32,
+  terracotta: 0xc96a3a,
+  stone: 0x8a8f96,
+};
+
+export const CHARACTER_SHARD_COLOR: Record<CharacterId, number> = {
+  aphid: 0x9ccb4a,
+  locust: 0x6b8e3f,
+  beetle: 0x2b2318,
+  snail: 0x8a6a3d,
+};

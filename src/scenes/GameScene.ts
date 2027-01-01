@@ -8,14 +8,22 @@ import {
   LAUNCH_POWER,
   FRUIT_CONFIG,
 } from "../config";
-import { generateTextures } from "../textures";
 import { DEFAULT_LEVEL_ID, getLevel } from "../levels";
 import type { FruitType, LevelData } from "../levels/types";
-import { MATERIALS, getEffectiveness, textureKeyFor, type MaterialId } from "../levels/materials";
+import { MATERIALS, getEffectiveness, type MaterialId } from "../levels/materials";
+import { SHAPES } from "../levels/shapes";
 import { CHARACTERS, DEFEAT_TIERS, getCharacterEffectiveness, type CharacterId } from "../levels/characters";
 import { ABILITY_PIECE_RADIUS, getAbilityPieces } from "../abilities";
 import { simulateTrajectory } from "../trajectory";
 import { SOUND_KEYS, loadAudio } from "../audio";
+import {
+  ART_KEYS,
+  loadArt,
+  materialShapeArtKey,
+  FRUIT_SPLAT_COLOR,
+  MATERIAL_SHARD_COLOR,
+  CHARACTER_SHARD_COLOR,
+} from "../art";
 import { DEFAULT_CHAPTER_ID } from "../levels/chapters";
 import { computeStars, formatStars } from "../levels/stars";
 import { recordLevelResult } from "../progress";
@@ -71,6 +79,7 @@ export class GameScene extends Phaser.Scene {
 
   preload(): void {
     loadAudio(this);
+    loadArt(this);
   }
 
   create(): void {
@@ -90,18 +99,17 @@ export class GameScene extends Phaser.Scene {
     this.won = false;
     this.lastImpactSoundAt = 0;
 
-    generateTextures(this);
-    this.cameras.main.setBackgroundColor("#9fd3f0");
     this.matter.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT + 200);
 
-    this.add.image(0, WORLD_HEIGHT - GROUND_HEIGHT, "ground").setOrigin(0, 0);
+    this.add.image(0, 0, ART_KEYS.sky).setOrigin(0, 0).setDepth(-10);
+    this.add.image(0, WORLD_HEIGHT - GROUND_HEIGHT, ART_KEYS.ground).setOrigin(0, 0);
     this.matter.add.rectangle(WORLD_WIDTH / 2, WORLD_HEIGHT - GROUND_HEIGHT / 2, WORLD_WIDTH, GROUND_HEIGHT, {
       isStatic: true,
       friction: 0.8,
     });
 
-    this.add.image(FORK_LEFT.x, FORK_LEFT.y + 110, "slingPost").setOrigin(0.5, 1).setDepth(5);
-    this.add.image(FORK_RIGHT.x, FORK_RIGHT.y + 110, "slingPost").setOrigin(0.5, 1).setDepth(15);
+    this.add.image(FORK_LEFT.x, FORK_LEFT.y + 110, ART_KEYS.slingPost).setOrigin(0.5, 1).setDepth(5).setDisplaySize(18, 220);
+    this.add.image(FORK_RIGHT.x, FORK_RIGHT.y + 110, ART_KEYS.slingPost).setOrigin(0.5, 1).setDepth(15).setDisplaySize(18, 220);
 
     this.bandBack = this.add.graphics().setDepth(4);
     this.bandFront = this.add.graphics().setDepth(16);
@@ -138,12 +146,19 @@ export class GameScene extends Phaser.Scene {
 
   private buildObstacles(): void {
     for (const spec of this.levelData.obstacles) {
-      const textureKey = textureKeyFor(spec.materialId, spec.shape);
+      const shape = SHAPES[spec.shape];
+      const textureKey = materialShapeArtKey(spec.materialId, spec.shape);
       const img = this.matter.add.image(spec.x, spec.y, textureKey, undefined, {
         friction: 0.6,
         frictionAir: 0.01,
         restitution: 0.05,
       }) as MatterImage;
+      // The texture is loaded oversampled for display crispness (see src/art.ts), so the body's
+      // shape must be set explicitly from the real logical shape size rather than left to default
+      // to the (now much larger) texture frame — otherwise the obstacle's hitbox would silently
+      // triple in size along with the oversample factor.
+      img.setRectangle(shape.width, shape.height);
+      img.setDisplaySize(shape.width, shape.height);
       img.setData("materialId", spec.materialId);
       img.setData("isTarget", spec.isTarget);
       if (spec.isTarget) {
@@ -162,6 +177,7 @@ export class GameScene extends Phaser.Scene {
         circleRadius: character.radius,
       }) as MatterImage;
       img.setCircle(character.radius);
+      img.setDisplaySize(character.radius * 2, character.radius * 2);
       img.setData("characterId", spec.characterId);
       img.setData("isTarget", true);
       this.targetsRemaining += 1;
@@ -181,6 +197,7 @@ export class GameScene extends Phaser.Scene {
       circleRadius: config.radius,
     }) as MatterImage;
     fruit.setCircle(config.radius);
+    fruit.setDisplaySize(config.radius * 2, config.radius * 2);
     fruit.setData("fruitType", fruitType);
     fruit.setStatic(true);
     fruit.setDepth(10);
@@ -189,13 +206,21 @@ export class GameScene extends Phaser.Scene {
     this.drawBands(SLING_ANCHOR.x, SLING_ANCHOR.y);
   }
 
+  // Two-tone stroke (a wide base band + a thinner, brighter highlight stripe) instead of a single
+  // flat line, for a slightly less flat look — the band stays Graphics-drawn rather than an image
+  // asset since it's reshaped every frame to an arbitrary length/angle as the player drags (see
+  // docs/specs/012-painterly-art-pass.md's Out-of-scope note).
   private drawBands(fx: number, fy: number): void {
     this.bandBack.clear();
-    this.bandBack.lineStyle(6, 0x5c3a1e, 1);
+    this.bandBack.lineStyle(8, 0x4a2d16, 1);
+    this.bandBack.lineBetween(FORK_LEFT.x, FORK_LEFT.y, fx, fy);
+    this.bandBack.lineStyle(3, 0x7a5232, 0.8);
     this.bandBack.lineBetween(FORK_LEFT.x, FORK_LEFT.y, fx, fy);
 
     this.bandFront.clear();
-    this.bandFront.lineStyle(6, 0x6b4226, 1);
+    this.bandFront.lineStyle(8, 0x5c3a1e, 1);
+    this.bandFront.lineBetween(FORK_RIGHT.x, FORK_RIGHT.y, fx, fy);
+    this.bandFront.lineStyle(3, 0x8a6240, 0.8);
     this.bandFront.lineBetween(FORK_RIGHT.x, FORK_RIGHT.y, fx, fy);
   }
 
@@ -388,24 +413,53 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  // Shared by obstacle/character break (shard) and fruit splat (droplet) — only the texture, tint,
+  // and piece count differ. Each piece flies out to a random offset, drifts down slightly, spins,
+  // and fades out, then destroys itself.
+  private spawnBurst(x: number, y: number, textureKey: string, tint: number, count: number): void {
+    for (let i = 0; i < count; i++) {
+      const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
+      const distance = Phaser.Math.FloatBetween(30, 70);
+      const piece = this.add.image(x, y, textureKey).setTint(tint).setDepth(25);
+      const size = Phaser.Math.FloatBetween(8, 16);
+      piece.setDisplaySize(size, size);
+      this.tweens.add({
+        targets: piece,
+        x: x + Math.cos(angle) * distance,
+        y: y + Math.sin(angle) * distance + 20,
+        alpha: 0,
+        rotation: Phaser.Math.FloatBetween(-3, 3),
+        duration: Phaser.Math.Between(350, 550),
+        ease: "Cubic.easeOut",
+        onComplete: () => piece.destroy(),
+      });
+    }
+  }
+
   private destroyEntity(obstacle: MatterImage): void {
     if (!obstacle.active) return;
-    // Set synchronously, not just via the tween's eventual obstacle.destroy() below: a single
+    // Set synchronously, not just via the burst's eventual obstacle.destroy() below: a single
     // hard hit can register more than one collision event in the same physics step (multiple
     // contact points), and without this, each would pass the obstacle.active guard above before
-    // the 220ms tween completes, double-decrementing targetsRemaining.
+    // the burst's pieces finish, double-decrementing targetsRemaining.
     obstacle.setActive(false);
+    const materialId = obstacle.getData ? (obstacle.getData("materialId") as MaterialId | undefined) : undefined;
+    const characterId = obstacle.getData ? (obstacle.getData("characterId") as CharacterId | undefined) : undefined;
+    const tint = materialId
+      ? MATERIAL_SHARD_COLOR[materialId]
+      : characterId
+        ? CHARACTER_SHARD_COLOR[characterId]
+        : 0xffffff;
     if (obstacle.getData("isTarget")) {
       this.targetsRemaining -= 1;
     }
     this.sound.play(SOUND_KEYS.destroy, { volume: 0.5 });
-    this.tweens.add({
-      targets: obstacle,
-      alpha: 0,
-      scale: 0.3,
-      duration: 220,
-      onComplete: () => obstacle.destroy(),
-    });
+    // The sprite itself is hidden immediately rather than faded — the shard burst below is meant to
+    // read as "it broke into pieces", which a simultaneous shrink/fade of the original sprite would
+    // undercut (see spec's Decision log).
+    obstacle.setVisible(false);
+    this.spawnBurst(obstacle.x, obstacle.y, ART_KEYS.shard, tint, 6);
+    this.time.delayedCall(550, () => obstacle.destroy());
     this.updateHud();
     if (this.targetsRemaining <= 0) {
       const stars = computeStars(this.levelData, this.fruitIndex);
@@ -437,6 +491,15 @@ export class GameScene extends Phaser.Scene {
         const timedOut = this.time.now - this.launchedAt > 3000;
 
         if (offBounds || settled || timedOut) {
+          // Only a genuine settle (the fruit actually came to rest against something) gets a splat —
+          // an off-bounds or timed-out removal didn't visibly impact anything, so a splat at its last
+          // (possibly off-screen or mid-air) position would look like a rendering bug, not an effect.
+          if (settled) {
+            const fruitType = fruit.getData("fruitType") as FruitType | undefined;
+            if (fruitType) {
+              this.spawnBurst(fruit.x, fruit.y, ART_KEYS.droplet, FRUIT_SPLAT_COLOR[fruitType], 5);
+            }
+          }
           fruit.destroy();
           this.inFlightFruits.splice(i, 1);
         }

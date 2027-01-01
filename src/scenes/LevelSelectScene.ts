@@ -4,7 +4,7 @@ import { DEFAULT_CHAPTER_ID, getChapter } from "../levels/chapters";
 import { formatStars } from "../levels/stars";
 import { getLevelStars, isLevelCompleted, isLevelUnlocked } from "../progress";
 import { getRosterOrder, isFruitUnlocked } from "../roster";
-import { generateTextures } from "../textures";
+import { ART_KEYS, loadArt } from "../art";
 
 export class LevelSelectScene extends Phaser.Scene {
   private chapterId: string = DEFAULT_CHAPTER_ID;
@@ -17,10 +17,13 @@ export class LevelSelectScene extends Phaser.Scene {
     this.chapterId = data?.chapterId ?? DEFAULT_CHAPTER_ID;
   }
 
+  preload(): void {
+    loadArt(this);
+  }
+
   create(): void {
     const chapter = getChapter(this.chapterId);
-    generateTextures(this);
-    this.cameras.main.setBackgroundColor("#9fd3f0");
+    this.add.image(0, 0, ART_KEYS.sky).setOrigin(0, 0).setDepth(-10);
 
     this.add
       .text(WORLD_WIDTH / 2, 70, chapter.title, {
@@ -87,7 +90,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const x = startX + i * spacing;
       const config = FRUIT_CONFIG[fruit];
       if (isFruitUnlocked(fruit)) {
-        this.add.image(x, rosterY, config.textureKey);
+        this.add.image(x, rosterY, config.textureKey).setDisplaySize(config.radius * 2, config.radius * 2);
       } else {
         this.add.circle(x, rosterY, config.radius, 0x8a8f96).setStrokeStyle(2, 0x102030);
       }
