@@ -1,9 +1,10 @@
 """One-off generator for this project's painterly SVG art assets (Story #4).
 
-Emits 20 hand-designed (if programmatically assembled) SVG files into public/art/: fruit, obstacle
+Emits hand-designed (if programmatically assembled) SVG files into public/art/: fruit, obstacle
 materials x shapes, target characters, ground, sky, the slingshot post, and 2 generic tintable
 destruction-FX shapes (shard, droplet). This is a content-generation step, run once -- nothing here
-runs at game runtime. The committed .svg files are the real assets, loaded via Phaser's this.load.svg(),
+runs at game runtime. (Originally 20 files for Story #4; extended with 3 new obstacle materials --
+glass, metal, basket -- for Story #35.) The committed .svg files are the real assets, loaded via Phaser's this.load.svg(),
 exactly like any other art asset would be. See docs/specs/012-painterly-art-pass.md's Decision log for
 why a script generates them rather than freehand SVG authoring, and why no SVG filter primitives are
 used (stays on the safest, most broadly-compatible subset of SVG for Phaser's rasterizer).
@@ -183,21 +184,65 @@ def draw_stone_motif(w, h):
     return cracks + specks
 
 
+def draw_glass_motif(w, h):
+    # A diagonal glossy highlight streak (the one cue that reads as "glass/jar", not just "light blue
+    # box") plus a couple of thin seam lines suggesting jar ridges.
+    streak = f'<path d="M{w*0.15:.1f},{h*0.9:.1f} L{w*0.4:.1f},{h*0.1:.1f} L{w*0.55:.1f},{h*0.1:.1f} L{w*0.3:.1f},{h*0.9:.1f} Z" fill="#ffffff" opacity="0.35"/>'
+    seams = "".join(
+        f'<path d="M2,{h*y:.1f} L{w-2},{h*y:.1f}" stroke="#ffffff" stroke-width="1" opacity="0.25"/>'
+        for y in (0.33, 0.66)
+    )
+    return streak + seams
+
+
+def draw_metal_motif(w, h):
+    sheen = f'<path d="M{w*0.1:.1f},{h*0.85:.1f} L{w*0.35:.1f},{h*0.15:.1f} L{w*0.45:.1f},{h*0.15:.1f} L{w*0.2:.1f},{h*0.85:.1f} Z" fill="#ffffff" opacity="0.3"/>'
+    margin = min(w, h) * 0.18
+    rivets = "".join(
+        f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{min(w,h)*0.04:.1f}" fill="#5a5e63"/>'
+        for x, y in [(margin, margin), (w - margin, margin), (margin, h - margin), (w - margin, h - margin)]
+    )
+    return sheen + rivets
+
+
+def draw_basket_motif(w, h):
+    # An actual over-under weave pattern (alternating horizontal/vertical strokes), distinct in shape
+    # from wood's grain, terracotta's grout lines, or stone's cracks.
+    rows = max(3, round(h / 10))
+    cols = max(3, round(w / 16))
+    lines = []
+    for i in range(1, rows):
+        y = h * i / rows
+        lines.append(f'<path d="M2,{y:.1f} L{w-2},{y:.1f}" stroke="#6b4e2e" stroke-width="1.4" opacity="0.5"/>')
+    for i in range(1, cols):
+        x = w * i / cols
+        lines.append(f'<path d="M{x:.1f},2 L{x:.1f},{h-2}" stroke="#6b4e2e" stroke-width="1.4" opacity="0.35"/>')
+    return "".join(lines)
+
+
 MATERIAL_STYLES = {
-    "wood": ("#b98a5e", "#8a5a32", "#5c3a1e", draw_wood_motif),
-    "terracotta": ("#e6936a", "#c96a3a", "#8f4524", draw_terracotta_motif),
-    "stone": ("#c3c7cc", "#8a8f96", "#5a5e63", draw_stone_motif),
+    "wood": ("#b98a5e", "#8a5a32", "#5c3a1e", draw_wood_motif, 1.0),
+    "terracotta": ("#e6936a", "#c96a3a", "#8f4524", draw_terracotta_motif, 1.0),
+    "stone": ("#c3c7cc", "#8a8f96", "#5a5e63", draw_stone_motif, 1.0),
+    # Real alpha transparency (not just a light color) is what makes this read as glass/jar rather
+    # than a pale-blue crate.
+    "glass": ("#eaf8fc", "#aee3f0", "#6fb8cc", draw_glass_motif, 0.55),
+    "metal": ("#c9ccd1", "#9aa0a6", "#5a5e63", draw_metal_motif, 1.0),
+    "basket": ("#e0b97a", "#c9a35f", "#8a6a3d", draw_basket_motif, 1.0),
 }
 
 SHAPE_SIZES = {"crate": (64, 64), "plank": (150, 26)}
 
 
 def make_obstacle(material_id, shape_id):
-    light, mid, dark, motif_fn = MATERIAL_STYLES[material_id]
+    light, mid, dark, motif_fn, opacity = MATERIAL_STYLES[material_id]
     w, h = SHAPE_SIZES[shape_id]
     gid = "g"
     defs = linear_gradient(gid, light, mid, dark, x1=20, y1=0, x2=80, y2=100)
-    rect = f'<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="6" fill="url(#{gid})" stroke="{dark}" stroke-width="3"/>'
+    rect = (
+        f'<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="6" fill="url(#{gid})" fill-opacity="{opacity}" '
+        f'stroke="{dark}" stroke-width="3"/>'
+    )
     return svg(w, h, rect + motif_fn(w, h), defs)
 
 
@@ -356,6 +401,12 @@ def main():
         "terracotta-plank.svg": make_obstacle("terracotta", "plank"),
         "stone-crate.svg": make_obstacle("stone", "crate"),
         "stone-plank.svg": make_obstacle("stone", "plank"),
+        "glass-crate.svg": make_obstacle("glass", "crate"),
+        "glass-plank.svg": make_obstacle("glass", "plank"),
+        "metal-crate.svg": make_obstacle("metal", "crate"),
+        "metal-plank.svg": make_obstacle("metal", "plank"),
+        "basket-crate.svg": make_obstacle("basket", "crate"),
+        "basket-plank.svg": make_obstacle("basket", "plank"),
         "char-aphid.svg": make_aphid(),
         "char-locust.svg": make_locust(),
         "char-beetle.svg": make_beetle(),

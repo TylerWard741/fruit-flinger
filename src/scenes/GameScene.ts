@@ -148,16 +148,23 @@ export class GameScene extends Phaser.Scene {
     for (const spec of this.levelData.obstacles) {
       const shape = SHAPES[spec.shape];
       const textureKey = materialShapeArtKey(spec.materialId, spec.shape);
+      const material = MATERIALS[spec.materialId];
       const img = this.matter.add.image(spec.x, spec.y, textureKey, undefined, {
-        friction: 0.6,
+        friction: material.friction ?? 0.6,
         frictionAir: 0.01,
-        restitution: 0.05,
+        restitution: material.restitution ?? 0.05,
       }) as MatterImage;
       // The texture is loaded oversampled for display crispness (see src/art.ts), so the body's
       // shape must be set explicitly from the real logical shape size rather than left to default
       // to the (now much larger) texture frame — otherwise the obstacle's hitbox would silently
       // triple in size along with the oversample factor.
       img.setRectangle(shape.width, shape.height);
+      // setRectangle() replaces the Matter body entirely, silently resetting friction/restitution to
+      // Matter's own library defaults (0.1 / 0) rather than preserving what the constructor options
+      // above set — discovered while adding per-material physics for Story #35, but it silently
+      // affected every material since Story #4 added setRectangle. Re-apply explicitly afterward.
+      img.setFriction(material.friction ?? 0.6, 0.01);
+      img.setBounce(material.restitution ?? 0.05);
       img.setDisplaySize(shape.width, shape.height);
       img.setData("materialId", spec.materialId);
       img.setData("isTarget", spec.isTarget);
