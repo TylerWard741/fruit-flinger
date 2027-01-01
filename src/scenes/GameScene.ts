@@ -14,6 +14,8 @@ import type { FruitType, LevelData } from "../levels/types";
 import { MATERIALS, getEffectiveness, textureKeyFor, type MaterialId } from "../levels/materials";
 import { CHARACTERS, DEFEAT_TIERS, getCharacterEffectiveness, type CharacterId } from "../levels/characters";
 import { ABILITY_PIECE_RADIUS, getAbilityPieces } from "../abilities";
+import { DEFAULT_CHAPTER_ID } from "../levels/chapters";
+import { markLevelCompleted } from "../progress";
 
 type MatterImage = Phaser.Physics.Matter.Image;
 
@@ -22,6 +24,7 @@ const FORK_RIGHT = { x: SLING_ANCHOR.x + 14, y: SLING_ANCHOR.y - 95 };
 
 export class GameScene extends Phaser.Scene {
   private levelId: string = DEFAULT_LEVEL_ID;
+  private chapterId: string = DEFAULT_CHAPTER_ID;
   private levelData!: LevelData;
   private fruitIndex = 0;
   private fruitsLeft = 0;
@@ -39,14 +42,18 @@ export class GameScene extends Phaser.Scene {
   private hud!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
   private gameOver = false;
+  private won = false;
 
   constructor() {
     super("game");
   }
 
-  init(data?: { levelId?: string }): void {
+  init(data?: { levelId?: string; chapterId?: string }): void {
     if (data?.levelId) {
       this.levelId = data.levelId;
+    }
+    if (data?.chapterId) {
+      this.chapterId = data.chapterId;
     }
   }
 
@@ -64,6 +71,7 @@ export class GameScene extends Phaser.Scene {
     this.launchedAt = 0;
     this.nextSpawnAt = 0;
     this.gameOver = false;
+    this.won = false;
 
     generateTextures(this);
     this.cameras.main.setBackgroundColor("#9fd3f0");
@@ -254,7 +262,11 @@ export class GameScene extends Phaser.Scene {
 
   private onPointerUp(): void {
     if (this.gameOver) {
-      this.scene.restart();
+      if (this.won) {
+        this.scene.start("levelSelect", { chapterId: this.chapterId });
+      } else {
+        this.scene.restart();
+      }
       return;
     }
     if (!this.isDragging || !this.activeFruit) return;
@@ -338,7 +350,8 @@ export class GameScene extends Phaser.Scene {
     });
     this.updateHud();
     if (this.targetsRemaining <= 0) {
-      this.showBanner("Level complete!\nTap to play again");
+      markLevelCompleted(this.levelId);
+      this.showBanner("Level complete!\nTap to continue", true);
     }
   }
 
@@ -346,9 +359,10 @@ export class GameScene extends Phaser.Scene {
     this.hud.setText(`Fruit left: ${this.fruitsLeft}   Targets: ${this.targetsRemaining}`);
   }
 
-  private showBanner(text: string): void {
+  private showBanner(text: string, won: boolean): void {
     if (this.gameOver) return;
     this.gameOver = true;
+    this.won = won;
     this.banner.setText(text).setVisible(true);
   }
 
@@ -380,7 +394,7 @@ export class GameScene extends Phaser.Scene {
     if (this.fruitsLeft > 0) {
       this.spawnFruit();
     } else {
-      this.showBanner("Out of fruit!\nTap to retry");
+      this.showBanner("Out of fruit!\nTap to retry", false);
     }
   }
 }
