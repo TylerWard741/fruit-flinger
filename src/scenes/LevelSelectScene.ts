@@ -26,14 +26,23 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    // A single row sized for a handful of levels would overflow WORLD_WIDTH once a chapter grows
+    // past ~7 tiles, pushing later levels off-screen — wrap into a grid instead, capped at
+    // maxPerRow per row, so the layout scales with however many levels the chapter ends up with.
     const tileSize = 140;
     const gap = 30;
-    const totalWidth = chapter.levelIds.length * tileSize + (chapter.levelIds.length - 1) * gap;
-    const startX = WORLD_WIDTH / 2 - totalWidth / 2 + tileSize / 2;
-    const y = WORLD_HEIGHT / 2;
+    const maxPerRow = 5;
+    const perRow = Math.min(maxPerRow, chapter.levelIds.length);
+    const rows = Math.ceil(chapter.levelIds.length / perRow);
+    const rowWidth = perRow * tileSize + (perRow - 1) * gap;
+    const startX = WORLD_WIDTH / 2 - rowWidth / 2 + tileSize / 2;
+    const startY = WORLD_HEIGHT / 2 - ((rows - 1) * (tileSize + gap)) / 2;
 
     chapter.levelIds.forEach((levelId, i) => {
-      const x = startX + i * (tileSize + gap);
+      const col = i % perRow;
+      const row = Math.floor(i / perRow);
+      const x = startX + col * (tileSize + gap);
+      const y = startY + row * (tileSize + gap);
       const completed = isLevelCompleted(levelId);
       const unlocked = completed || isLevelUnlocked(chapter.levelIds, levelId);
 

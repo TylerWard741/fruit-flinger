@@ -1,0 +1,8 @@
+{
+  "id": "level-06",
+  "structures": [
+    { "type": "tower", "x": 950, "groundY": 618, "materialId": "stone" },
+    { "type": "bridge", "x": 1130, "groundY": 618, "materialId": "wood" }
+  ],
+  "fruitSequence": ["watermelon", "watermelon", "watermelon", "watermelon"]
+}

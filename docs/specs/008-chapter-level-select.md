@@ -12,6 +12,13 @@ unlocked within it, instead of the game always loading a single fixed level.
 - A new `LevelSelectScene`, the game's actual entry point (replacing `GameScene` as the first scene in
   `main.ts`'s scene list), showing the current chapter's levels as tiles distinguishing **locked**
   (previous level not yet completed), **unlocked** (playable, not yet completed), and **completed**.
+  Tiles wrap into a grid (capped at 5 per row) rather than a single row, since a single row sized for a
+  handful of tiles overflows `WORLD_WIDTH` once the chapter has more than ~7 levels.
+- **Chapter 1 now has its full planned 10 levels** (`level-01`–`level-10`), not just the 4 that existed
+  when this story started. Levels 5–10 are new, hand-built content varying across the roadmap's 4
+  level-design axes (target placement/protection, material mix, structural arrangement, enemy
+  composition) and following its stated fruit-unlock pacing (Orange debuts at level 5, the chapter's
+  rough midpoint; Blueberry at level 7). See Decision log.
 - A minimal, dedicated completion-tracking module (`src/progress.ts`) backed by `localStorage`, since
   "unlocked"/"completed" need to mean something that survives a reload, not just an in-memory flag.
   Sequential unlock rule: level 1 is always unlocked; level *N* unlocks once level *N-1* is completed.
@@ -22,13 +29,6 @@ unlocked within it, instead of the game always loading a single fixed level.
 
 ## Out of scope
 
-- **Filling the chapter out to the full planned 6–10 levels.** The issue's own acceptance criteria asks
-  for this, but the roadmap's own Level design & pacing section is explicit that level count "stays
-  flexible within 6–10... build the data-driven level format first, then add levels until Chapter 1
-  feels complete" — i.e. level *authoring* is ongoing content work, not a one-shot infrastructure
-  deliverable. This story ships the chapter/select *mechanism*, proven with the 4 levels that already
-  exist (`level-01`–`level-04`). Growing the chapter to 6–10 levels is follow-up content work, not
-  blocked on anything built here — see Decision log.
 - **Star ratings.** Tracked as completed/not-completed only (a boolean), not 1–3 stars — that's Story
   #18's job, which needs this story's chapter/level-select plumbing to exist first. This story's
   `progress.ts` is written so #18 can extend it (e.g. store a star count per level) rather than replace
@@ -96,9 +96,10 @@ quick debugging/testing).
 - [x] A level-select screen/scene shows the levels in the current chapter, distinguishing
       locked/unlocked/completed.
 - [x] Selecting an unlocked level loads it via the data-driven level system.
-- [ ] First chapter contains the full planned 6-10 levels — **deliberately deferred**, see Out of scope
-      and Decision log. Chapter 1 currently has its existing 4 levels; the mechanism is built to grow
-      that list by adding ids to `CHAPTERS[0].levelIds` with no further code changes needed.
+- [x] First chapter contains the full planned 6-10 levels — Chapter 1 now has 10 (`level-01`–`10`),
+      verified via Playwright: each new level's initial `targetsRemaining` matches its intended target/
+      isTarget-obstacle count with nothing self-destroying before any fruit is launched, and all 10
+      fit within `WORLD_WIDTH` with no overlapping bodies.
 - [x] `tsc --noEmit` and `npm run build` both pass with no errors.
 
 ## Open questions
@@ -128,3 +129,24 @@ banner dismissal used to restart the same level unconditionally, which was fine 
 else to go. A won level must now route to `LevelSelectScene` instead, so `showBanner` gained a `won`
 argument read back in `onPointerUp` — the minimum change that lets win/loss diverge without touching the
 trigger conditions (`targetsRemaining <= 0` / `fruitsLeft <= 0`) that decide which banner fires.
+
+**2026-12-31 (cont'd)** — Tyler asked to fill the chapter out toward the full 6–10 levels rather than
+leave it deferred, after reviewing the initial cut of this story. Added levels 5–10 (not touching the
+already-shipped 1–4) rather than retuning 1–4's `fruitSequence` to match the roadmap's exact starter-
+fruit-only intent for very early levels (both use only watermelon, predating the detailed fruit-unlock-
+pacing notes) — reworking already-merged, already-tested levels wasn't what was asked, and is a separate,
+lower-risk follow-up if wanted. New levels lean on the Story #17 target-character model (structural
+obstacles set `isTarget: false`, character placements carry the win condition) for the target-focused
+levels (5, 7, 9, 10), and on the Story #16 `structures` field's destroy-the-structure model (no
+characters, every generated piece required) for the structure-focused levels (6, 8) — giving genuine
+variety in *what the objective even is*, not just numbers/materials. Level 10 is deliberately the
+hardest normal level using the full 5-fruit roster at least once, but is explicitly **not** the Queen
+Aphid miniboss — that phase-gated, multi-hit fight is still its own deferred task per Story #17's
+Decision log; there's no finale-specific mechanic here, just difficulty.
+
+**2026-12-31 (cont'd)** — Filling in levels 5–10 exposed a real bug in `LevelSelectScene`'s tile layout:
+it arranged all of a chapter's tiles in a single row sized for the 4 levels that existed when the scene
+was first built (`count * tileSize + (count-1) * gap`), which for 10 levels computes to 1670px — well
+past `WORLD_WIDTH` (1280), pushing levels 8–10 off-screen and unreachable. Fixed by wrapping into a grid
+(capped at 5 tiles per row) before writing any new level content, verified via a screenshot of all 10
+tiles rendering within bounds across 2 rows.
