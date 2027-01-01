@@ -15,7 +15,8 @@ import { MATERIALS, getEffectiveness, textureKeyFor, type MaterialId } from "../
 import { CHARACTERS, DEFEAT_TIERS, getCharacterEffectiveness, type CharacterId } from "../levels/characters";
 import { ABILITY_PIECE_RADIUS, getAbilityPieces } from "../abilities";
 import { DEFAULT_CHAPTER_ID } from "../levels/chapters";
-import { markLevelCompleted } from "../progress";
+import { computeStars, formatStars } from "../levels/stars";
+import { recordLevelResult } from "../progress";
 
 type MatterImage = Phaser.Physics.Matter.Image;
 
@@ -350,8 +351,9 @@ export class GameScene extends Phaser.Scene {
     });
     this.updateHud();
     if (this.targetsRemaining <= 0) {
-      markLevelCompleted(this.levelId);
-      this.showBanner("Level complete!\nTap to continue", true);
+      const stars = computeStars(this.levelData, this.fruitIndex);
+      recordLevelResult(this.levelId, stars);
+      this.showBanner(`Level complete! ${formatStars(stars)}\nTap to continue`, true);
     }
   }
 

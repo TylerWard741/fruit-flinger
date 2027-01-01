@@ -31,11 +31,15 @@ export interface TargetSpec {
   characterId: CharacterId;
 }
 
+/** [threeStarMaxFruit, twoStarMaxFruit] — see levels/stars.ts for how these are used/defaulted. */
+export type StarThresholds = [number, number];
+
 export interface LevelData {
   id: string;
   obstacles: ObstacleSpec[];
   targets: TargetSpec[];
   fruitSequence: FruitType[];
+  starThresholds?: StarThresholds;
 }
 
 /** Raw shape of a level JSON file, before structures are expanded into flat obstacles. */
@@ -45,6 +49,7 @@ export interface RawLevelData {
   structures?: StructureSpec[];
   targets?: TargetSpec[];
   fruitSequence: FruitType[];
+  starThresholds?: StarThresholds;
 }
 
 const VALID_FRUIT_TYPES: readonly FruitType[] = ["watermelon", "lemon", "strawberry", "orange", "blueberry"];
@@ -88,6 +93,15 @@ function isTargetSpec(value: unknown): value is TargetSpec {
   );
 }
 
+function isStarThresholds(value: unknown): value is StarThresholds {
+  return (
+    Array.isArray(value) &&
+    value.length === 2 &&
+    value.every((n) => typeof n === "number" && Number.isInteger(n) && n >= 1) &&
+    (value as number[])[0] <= (value as number[])[1]
+  );
+}
+
 /**
  * Validates data loaded from a level JSON file at runtime, since JSON (chosen over TypeScript
  * modules so levels can later be fetched from a server) has no compile-time type checking.
@@ -123,6 +137,11 @@ export function validateLevelData(data: unknown, sourceId: string): RawLevelData
     !d.fruitSequence.every((f) => VALID_FRUIT_TYPES.includes(f as FruitType))
   ) {
     throw new Error(`Level "${sourceId}" has an invalid or empty "fruitSequence" array`);
+  }
+  if (d.starThresholds !== undefined && !isStarThresholds(d.starThresholds)) {
+    throw new Error(
+      `Level "${sourceId}" has an invalid "starThresholds" (expected [threeStarMax, twoStarMax] integers with threeStarMax <= twoStarMax)`,
+    );
   }
 
   return d as unknown as RawLevelData;

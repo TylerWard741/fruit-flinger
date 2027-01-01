@@ -1,7 +1,10 @@
 import Phaser from "phaser";
-import { WORLD_WIDTH, WORLD_HEIGHT } from "../config";
+import { WORLD_WIDTH, WORLD_HEIGHT, FRUIT_CONFIG } from "../config";
 import { DEFAULT_CHAPTER_ID, getChapter } from "../levels/chapters";
-import { isLevelCompleted, isLevelUnlocked } from "../progress";
+import { formatStars } from "../levels/stars";
+import { getLevelStars, isLevelCompleted, isLevelUnlocked } from "../progress";
+import { getRosterOrder, isFruitUnlocked } from "../roster";
+import { generateTextures } from "../textures";
 
 export class LevelSelectScene extends Phaser.Scene {
   private chapterId: string = DEFAULT_CHAPTER_ID;
@@ -16,6 +19,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   create(): void {
     const chapter = getChapter(this.chapterId);
+    generateTextures(this);
     this.cameras.main.setBackgroundColor("#9fd3f0");
 
     this.add
@@ -49,7 +53,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const fillColor = completed ? 0x3fa045 : unlocked ? 0xf4d13f : 0x8a8f96;
       const tile = this.add.rectangle(x, y, tileSize, tileSize, fillColor).setStrokeStyle(4, 0x102030);
 
-      const label = completed ? "Done" : unlocked ? `Level ${i + 1}` : "Locked";
+      const label = completed ? formatStars(getLevelStars(levelId)) : unlocked ? `Level ${i + 1}` : "Locked";
       this.add
         .text(x, y, label, { fontFamily: "sans-serif", fontSize: "22px", color: "#102030" })
         .setOrigin(0.5);
@@ -59,6 +63,33 @@ export class LevelSelectScene extends Phaser.Scene {
         tile.on("pointerdown", () => {
           this.scene.start("game", { levelId, chapterId: this.chapterId });
         });
+      }
+    });
+
+    this.renderRoster();
+  }
+
+  private renderRoster(): void {
+    const roster = getRosterOrder();
+    const spacing = 90;
+    const rosterY = WORLD_HEIGHT - 60;
+    const startX = WORLD_WIDTH / 2 - ((roster.length - 1) * spacing) / 2;
+
+    this.add
+      .text(WORLD_WIDTH / 2, rosterY - 45, "Roster", {
+        fontFamily: "sans-serif",
+        fontSize: "18px",
+        color: "#102030",
+      })
+      .setOrigin(0.5);
+
+    roster.forEach((fruit, i) => {
+      const x = startX + i * spacing;
+      const config = FRUIT_CONFIG[fruit];
+      if (isFruitUnlocked(fruit)) {
+        this.add.image(x, rosterY, config.textureKey);
+      } else {
+        this.add.circle(x, rosterY, config.radius, 0x8a8f96).setStrokeStyle(2, 0x102030);
       }
     });
   }

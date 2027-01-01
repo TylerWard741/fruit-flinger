@@ -21,6 +21,7 @@ function loadLevel(raw: unknown, sourceId: string): LevelData {
     obstacles: [...(data.obstacles ?? []), ...fromStructures],
     targets: data.targets ?? [],
     fruitSequence: data.fruitSequence,
+    starThresholds: data.starThresholds,
   };
 }
 
