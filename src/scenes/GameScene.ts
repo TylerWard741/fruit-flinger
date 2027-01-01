@@ -15,6 +15,7 @@ import { MATERIALS, getEffectiveness, textureKeyFor, type MaterialId } from "../
 import { CHARACTERS, DEFEAT_TIERS, getCharacterEffectiveness, type CharacterId } from "../levels/characters";
 import { ABILITY_PIECE_RADIUS, getAbilityPieces } from "../abilities";
 import { simulateTrajectory } from "../trajectory";
+import { SOUND_KEYS, loadAudio } from "../audio";
 import { DEFAULT_CHAPTER_ID } from "../levels/chapters";
 import { computeStars, formatStars } from "../levels/stars";
 import { recordLevelResult } from "../progress";
@@ -23,6 +24,13 @@ type MatterImage = Phaser.Physics.Matter.Image;
 
 const FORK_LEFT = { x: SLING_ANCHOR.x - 14, y: SLING_ANCHOR.y - 95 };
 const FORK_RIGHT = { x: SLING_ANCHOR.x + 14, y: SLING_ANCHOR.y - 95 };
+
+// A collision below this speed is a gentle settling contact, not a "meaningful" impact worth a sound.
+const IMPACT_SOUND_SPEED_THRESHOLD = 3;
+// A single real-world impact often produces more than one collisionstart pair/event in the same
+// physics step (multiple contact points, or the fruit touching two things at once) — this collapses
+// those into one sound instead of an overlapping flood, without suppressing genuinely separate hits.
+const IMPACT_SOUND_COOLDOWN_MS = 80;
 
 export class GameScene extends Phaser.Scene {
   private levelId: string = DEFAULT_LEVEL_ID;
@@ -46,6 +54,7 @@ export class GameScene extends Phaser.Scene {
   private banner!: Phaser.GameObjects.Text;
   private gameOver = false;
   private won = false;
+  private lastImpactSoundAt = 0;
 
   constructor() {
     super("game");
@@ -58,6 +67,10 @@ export class GameScene extends Phaser.Scene {
     if (data?.chapterId) {
       this.chapterId = data.chapterId;
     }
+  }
+
+  preload(): void {
+    loadAudio(this);
   }
 
   create(): void {
@@ -75,6 +88,7 @@ export class GameScene extends Phaser.Scene {
     this.nextSpawnAt = 0;
     this.gameOver = false;
     this.won = false;
+    this.lastImpactSoundAt = 0;
 
     generateTextures(this);
     this.cameras.main.setBackgroundColor("#9fd3f0");
@@ -315,6 +329,7 @@ export class GameScene extends Phaser.Scene {
     fruit.setStatic(false);
     fruit.setVelocity(vx, vy);
     fruit.setAngularVelocity(0.15);
+    this.sound.play(SOUND_KEYS.launch, { volume: 0.5 });
     // Above the sling posts/bands (depth 15/16) so it's never briefly hidden behind the
     // front post right as it leaves the pouch — those depths only make sense while loaded.
     fruit.setDepth(20);
@@ -337,10 +352,23 @@ export class GameScene extends Phaser.Scene {
         const other = body === pair.bodyA ? pair.bodyB : pair.bodyA;
         const speed = body.speed ?? 0;
         const hitter = body.gameObject as MatterImage | undefined;
+        const fruitType = hitter?.getData ? (hitter.getData("fruitType") as FruitType | undefined) : undefined;
+
+        // Checked before the `target` guard below (which skips the plain static ground body, since
+        // it has no game object) so a fruit-vs-ground hit still counts as an impact, not just
+        // fruit-vs-obstacle/character.
+        if (
+          fruitType &&
+          speed > IMPACT_SOUND_SPEED_THRESHOLD &&
+          this.time.now - this.lastImpactSoundAt > IMPACT_SOUND_COOLDOWN_MS
+        ) {
+          this.sound.play(SOUND_KEYS.impact, { volume: 0.4 });
+          this.lastImpactSoundAt = this.time.now;
+        }
+
         const target = other.gameObject as MatterImage | undefined;
         if (!target) continue;
 
-        const fruitType = hitter?.getData ? (hitter.getData("fruitType") as FruitType | undefined) : undefined;
         const materialId = target.getData ? (target.getData("materialId") as MaterialId | undefined) : undefined;
         const characterId = target.getData ? (target.getData("characterId") as CharacterId | undefined) : undefined;
 
@@ -370,6 +398,7 @@ export class GameScene extends Phaser.Scene {
     if (obstacle.getData("isTarget")) {
       this.targetsRemaining -= 1;
     }
+    this.sound.play(SOUND_KEYS.destroy, { volume: 0.5 });
     this.tweens.add({
       targets: obstacle,
       alpha: 0,
