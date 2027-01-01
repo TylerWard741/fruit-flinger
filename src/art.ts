@@ -14,6 +14,12 @@ export const ART_KEYS = {
   "terracotta-plank": "art-terracotta-plank",
   "stone-crate": "art-stone-crate",
   "stone-plank": "art-stone-plank",
+  "glass-crate": "art-glass-crate",
+  "glass-plank": "art-glass-plank",
+  "metal-crate": "art-metal-crate",
+  "metal-plank": "art-metal-plank",
+  "basket-crate": "art-basket-crate",
+  "basket-plank": "art-basket-plank",
   "char-aphid": "art-char-aphid",
   "char-locust": "art-char-locust",
   "char-beetle": "art-char-beetle",
@@ -49,6 +55,12 @@ export function loadArt(scene: Phaser.Scene): void {
   small("terracotta-plank", "terracotta-plank.svg", 150, 26);
   small("stone-crate", "stone-crate.svg", 64, 64);
   small("stone-plank", "stone-plank.svg", 150, 26);
+  small("glass-crate", "glass-crate.svg", 64, 64);
+  small("glass-plank", "glass-plank.svg", 150, 26);
+  small("metal-crate", "metal-crate.svg", 64, 64);
+  small("metal-plank", "metal-plank.svg", 150, 26);
+  small("basket-crate", "basket-crate.svg", 64, 64);
+  small("basket-plank", "basket-plank.svg", 150, 26);
 
   small("char-aphid", "char-aphid.svg", 40, 40);
   small("char-locust", "char-locust.svg", 44, 44);
@@ -82,6 +94,9 @@ export const MATERIAL_SHARD_COLOR: Record<MaterialId, number> = {
   wood: 0x8a5a32,
   terracotta: 0xc96a3a,
   stone: 0x8a8f96,
+  glass: 0xaee3f0,
+  metal: 0x9aa0a6,
+  basket: 0xc9a35f,
 };
 
 export const CHARACTER_SHARD_COLOR: Record<CharacterId, number> = {
