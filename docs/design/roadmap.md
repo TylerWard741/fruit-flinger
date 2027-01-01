@@ -34,6 +34,9 @@ with zero rework needed.
 - **Chapter miniboss:** **Queen Aphid** — a tougher, authority-figure variant of the common aphid
   enemy, as the finale of the chapter's last level. Reuses an existing enemy concept rather than
   inventing a disconnected new creature.
+- **M2 status (2027-01-01): Chapter 2 is no longer concept-only.** It's now an active epic (#33) with
+  its own milestone — see the Issue map below. The "Future chapters" section right below is kept as
+  written (it's still the source narrative concept), but status lives in the epic/stories, not here.
 - **Obstacle materials:** chosen to fit the setting, not a fixed universal list — materials can and
   should vary per chapter (see Obstacle plan below). For the Garden/Orchard: **wood** (fences, crates),
   **stone** (garden walls, rocks), and **terracotta/clay** (flower pots) — all plausible things you'd
@@ -48,7 +51,9 @@ narratively unlock), plus two that remain pure placeholders:
   jarred preserves** (fragile, shatters — a new material not in Chapter 1), **wood crates & shipping
   pallets** (reuses wood in a new context), **woven baskets** (softer tumble-collapse, less "crack" than
   wood), and **metal market-stall framework** (a new top-tier durability material, tougher than
-  Chapter 1's stone).
+  Chapter 1's stone). **Miniboss: The Mold King** (named 2027-01-01) — an authority-figure variant of
+  the rot/mold enemy, same relationship Queen Aphid has to the common aphid; reuses Queen Aphid's
+  phase-gated + multi-hit finale mechanic rather than a new boss-fight system.
 - **Pantry / Spice** — enemies are **moths and weevils** (classic dry-goods pantry pests). Obstacle
   materials: **cardboard/cereal boxes** (weakest material yet, crushes easily), **glass spice jars**
   (reuses glass from Market in a new context), **wooden shelving/racks** (wood again, toppling shelf
@@ -229,13 +234,12 @@ worth of content to score.
 
 ## Post-MVP (deferred, not forgotten)
 
-- **Real art pass** (Story #4, existing): painterly/illustrated art replacing the placeholder shapes,
-  **plus destruction/splatter animations** for fruit impact and obstacle destruction (added to #4's
-  scope during this planning round — Tyler explicitly wants fruit-splatter and object-destruction
-  animation, not just static art).
-- **More chapters beyond the first.** Noted here only as a concept for now, per Tyler's explicit call —
-  no specific themes/settings are being named or spec'd yet. Real chapter content gets designed once the
-  data-driven level pipeline exists and the first chapter has proven it out.
+- ~~**Real art pass**~~ **Done (2027-01-01)** — Story #4 shipped within M1 itself rather than staying
+  deferred: painterly/illustrated art replacing every placeholder shape, plus destruction/splatter
+  animations for fruit impact and obstacle destruction.
+- ~~**More chapters beyond the first.**~~ **Superseded 2027-01-01** — M1 proved out the data-driven
+  level pipeline, so Chapter 2 (Market/Tropical) is now an active epic (#33), not a deferred concept.
+  See Issue map below.
 - **Background music / fuller audio design**, once there's more content to justify it.
 - Anything not listed above (multiplayer, monetization, native App Store distribution beyond the PWA)
   is out of scope and undecided — not rejected, just not part of any current plan.
@@ -258,28 +262,45 @@ not a hard gate — reprioritize anytime based on what's actually most interesti
 7. **Basic sound effects** — low-risk, can land anytime; doesn't block or get blocked by anything above.
 8. **Trajectory arc preview** (Story #10) — fully independent, can be picked up in parallel with any of
    the above whenever it's convenient.
-9. *(Post-MVP)* Real art/animation pass, once the chapter's mechanics and content are solid.
+9. *(Post-MVP)* Real art/animation pass, once the chapter's mechanics and content are solid. **Done —
+   see Issue map.**
 
 ## Issue map
 
+**M1 (closed 2027-01-01 — see `docs/milestone-reviews/m1-playable-slingshot-demo.md`):**
+
 | # | Type | Title | Status at time of writing |
 |---|------|-------|---------------------------|
-| 1 | Epic | Fruit Flinger MVP | Open, scope expanded by this doc |
+| 1 | Epic | Fruit Flinger MVP | Closed |
 | 2 | Story | Core slingshot mechanic (single level) | Done |
-| 3 | Story | Fruit roster: physical variety | Backlog (trimmed scope — see issue) |
-| 4 | Story | Painterly art pass (+ destruction/splatter animation) | Backlog |
+| 3 | Story | Fruit roster: physical variety | Done |
+| 4 | Story | Painterly art pass (+ destruction/splatter animation) | Done |
 | 5–8 | Bug | Playtest bugfixes | Done |
 | 9 | PR | Playtest bugfixes | Merged |
-| 10 | Story | Trajectory arc preview while aiming | Backlog |
-| 11 | Task | This roadmap doc | In progress |
-| 12 | Story | Data-driven level & chapter definitions | Backlog |
-| 13 | Story | Chapter structure & level-select flow | Backlog |
-| 14 | Story | Fruit special abilities | Backlog |
-| 15 | Story | Obstacle material variety & durability | Backlog |
-| 16 | Story | Obstacle structural variety | Backlog |
-| 17 | Story | Target characters | Backlog |
-| 18 | Story | Progression & unlocks (stars, chapter/fruit gating) | Backlog |
-| 19 | Story | Basic sound effects | Backlog |
+| 10 | Story | Trajectory arc preview while aiming | Done |
+| 11 | Task | This roadmap doc | Done |
+| 12 | Story | Data-driven level & chapter definitions | Done |
+| 13 | Story | Chapter structure & level-select flow | Done |
+| 14 | Story | Fruit special abilities | Done |
+| 15 | Story | Obstacle material variety & durability | Done |
+| 16 | Story | Obstacle structural variety | Done |
+| 17 | Story | Target characters | Done |
+| 18 | Story | Progression & unlocks (stars, chapter/fruit gating) | Done |
+| 19 | Story | Basic sound effects | Done |
+
+**M2: Chapter 2 — Market/Tropical (filed 2027-01-01):**
+
+| # | Type | Title | Status at time of writing |
+|---|------|-------|---------------------------|
+| 33 | Epic | Chapter 2: Market/Tropical | Open, Backlog |
+| 34 | Story | Chapter navigation & unlock gating | Backlog |
+| 35 | Story | Obstacle materials: glass, market-metal, woven baskets | Backlog |
+| 36 | Story | Fruit roster: Banana/Pineapple/Coconut/Kiwi (physical variety) | Backlog |
+| 37 | Story | Target characters: fruit flies & rot/mold | Backlog |
+| 38 | Story | Chapter 2 miniboss: The Mold King | Backlog |
+| 39 | Story | Obstacle structural variety: Market/Tropical | Backlog |
+| 40 | Story | Fruit special abilities: Spike Pierce (pineapple) + Banana's ability | Backlog |
+| 41 | Story | Chapter 2 level content (6-10 levels) | Backlog |
 
 ## Decision log
 
@@ -368,3 +389,23 @@ sanity-check they hold up (not full designs):
 - Pantry/Spice: enemies are moths & weevils; materials are cardboard/cereal boxes (new weakest
   material), glass spice jars, wooden shelving, and metal canisters/tins.
 - Fridge and Picnic/Backyard remain pure placeholders, intentionally not brainstormed yet.
+
+**2027-01-01** — M1 closed (59/59 story points, 0 carried over — see
+`docs/milestone-reviews/m1-playable-slingshot-demo.md`). Planned M2 via a round of clarifying
+questions:
+
+- M2 direction: build Chapter 2 (Market/Tropical) next, rather than a polish/hardening pass on Chapter
+  1 or an unrelated new feature direction.
+- Chapter 2 gets its own miniboss finale, consistent with Chapter 1's Queen Aphid — named **The Mold
+  King**, an authority-figure variant of the rot/mold enemy, reusing Queen Aphid's existing phase-gated
+  + multi-hit mechanic rather than a new system.
+- All 4 reserved fruit (Banana, Pineapple, Coconut, Kiwi) are in scope for M2, not a trimmed subset.
+- **Real gap found while scoping, not assumed going in:** Chapter 1 was the only chapter, so
+  chapter-to-chapter navigation and unlock gating (described in this doc's Progression & unlocks
+  section since M1 planning) was never actually built or tested — only within-chapter level gating
+  was. Filed as its own story (#34), first in M2's build order, since everything else needs a way to
+  actually reach Chapter 2.
+- Filed as epic #33 with 8 stories (#34–#41), milestone "M2: Chapter 2 - Market/Tropical", all in
+  Backlog — see Issue map above. Build order mirrors M1's logic: infra/gating and materials/fruit/
+  characters first, then structural variety and abilities, then actual level content last (with the
+  miniboss's character/mechanic built alongside the target-characters work, not the level itself).
