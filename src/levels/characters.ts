@@ -1,4 +1,5 @@
 import type { FruitType } from "./types";
+import { ART_KEYS } from "../art";
 
 export type CharacterId = "aphid" | "locust" | "beetle" | "snail";
 export type DefeatTier = "soft" | "armored";
@@ -11,10 +12,10 @@ export interface CharacterDef {
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
-  aphid: { id: "aphid", tier: "soft", textureKey: "char-aphid", radius: 20 },
-  locust: { id: "locust", tier: "soft", textureKey: "char-locust", radius: 22 },
-  beetle: { id: "beetle", tier: "armored", textureKey: "char-beetle", radius: 26 },
-  snail: { id: "snail", tier: "armored", textureKey: "char-snail", radius: 24 },
+  aphid: { id: "aphid", tier: "soft", textureKey: ART_KEYS["char-aphid"], radius: 20 },
+  locust: { id: "locust", tier: "soft", textureKey: ART_KEYS["char-locust"], radius: 22 },
+  beetle: { id: "beetle", tier: "armored", textureKey: ART_KEYS["char-beetle"], radius: 26 },
+  snail: { id: "snail", tier: "armored", textureKey: ART_KEYS["char-snail"], radius: 24 },
 };
 
 export const VALID_CHARACTER_IDS: readonly CharacterId[] = ["aphid", "locust", "beetle", "snail"];

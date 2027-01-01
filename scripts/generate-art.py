@@ -1,0 +1,375 @@
+"""One-off generator for this project's painterly SVG art assets (Story #4).
+
+Emits 20 hand-designed (if programmatically assembled) SVG files into public/art/: fruit, obstacle
+materials x shapes, target characters, ground, sky, the slingshot post, and 2 generic tintable
+destruction-FX shapes (shard, droplet). This is a content-generation step, run once -- nothing here
+runs at game runtime. The committed .svg files are the real assets, loaded via Phaser's this.load.svg(),
+exactly like any other art asset would be. See docs/specs/012-painterly-art-pass.md's Decision log for
+why a script generates them rather than freehand SVG authoring, and why no SVG filter primitives are
+used (stays on the safest, most broadly-compatible subset of SVG for Phaser's rasterizer).
+
+Each file's own viewBox is just a convenient drawing-space size for that asset's shape/aspect ratio --
+it does not need to match the game's actual gameplay dimensions (fruit radius, crate size, etc.).
+Phaser's loader rasterizes any SVG to whatever {width, height} src/art.ts requests, so the real,
+oversampled, display-ready pixel size is decided there, not here.
+
+Usage: python scripts/generate-art.py
+"""
+import math
+from pathlib import Path
+
+OUT_DIR = Path(__file__).resolve().parent.parent / "public" / "art"
+
+
+def svg(w, h, body, defs=""):
+    defs_block = f"<defs>{defs}</defs>" if defs else ""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">'
+        f"{defs_block}{body}</svg>"
+    )
+
+
+def write(name, content):
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUT_DIR / name
+    path.write_text(content, encoding="utf-8")
+    return path
+
+
+def radial_gradient(gid, light, mid, dark, cx=35, cy=32, r=75):
+    return (
+        f'<radialGradient id="{gid}" cx="{cx}%" cy="{cy}%" r="{r}%">'
+        f'<stop offset="0%" stop-color="{light}"/>'
+        f'<stop offset="55%" stop-color="{mid}"/>'
+        f'<stop offset="100%" stop-color="{dark}"/>'
+        f"</radialGradient>"
+    )
+
+
+def linear_gradient(gid, light, mid, dark, x1=0, y1=0, x2=100, y2=100):
+    return (
+        f'<linearGradient id="{gid}" x1="{x1}%" y1="{y1}%" x2="{x2}%" y2="{y2}%">'
+        f'<stop offset="0%" stop-color="{light}"/>'
+        f'<stop offset="55%" stop-color="{mid}"/>'
+        f'<stop offset="100%" stop-color="{dark}"/>'
+        f"</linearGradient>"
+    )
+
+
+def dot_eyes(cx, cy, spread, eye_r, dy=0):
+    """Two simple dot eyes with a tiny highlight, shared across all 4 characters."""
+    parts = []
+    for sx in (-1, 1):
+        ex, ey = cx + sx * spread, cy + dy
+        parts.append(f'<circle cx="{ex}" cy="{ey}" r="{eye_r}" fill="#1a1a1a"/>')
+        parts.append(f'<circle cx="{ex - eye_r * 0.35}" cy="{ey - eye_r * 0.35}" r="{eye_r * 0.3}" fill="#ffffff" opacity="0.8"/>')
+    return "".join(parts)
+
+
+# ---------------------------------------------------------------------------
+# Fruits
+# ---------------------------------------------------------------------------
+
+def make_watermelon():
+    w = h = 60
+    cx = cy = 30
+    r = 29
+    defs = radial_gradient("g", "#74d46e", "#3fa045", "#235f28")
+    body = f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#g)"/>'
+    stripes = []
+    for i in range(6):
+        angle = i / 6 * 360
+        stripes.append(
+            f'<path d="M{cx},2 Q{cx + 5},{cy} {cx},{h - 2}" stroke="#2f7d32" stroke-width="5" '
+            f'fill="none" stroke-linecap="round" opacity="0.85" transform="rotate({angle} {cx} {cy})"/>'
+        )
+    highlight = f'<ellipse cx="{cx - 10}" cy="{cy - 12}" rx="8" ry="5" fill="#ffffff" opacity="0.35"/>'
+    return svg(w, h, body + "".join(stripes) + highlight, defs)
+
+
+def make_lemon():
+    w = h = 32
+    cx = cy = 16
+    defs = radial_gradient("g", "#fff0a8", "#f4d13f", "#c9a227")
+    body = f'<ellipse cx="{cx}" cy="{cy}" rx="15" ry="16" fill="url(#g)"/>'
+    nubs = (
+        f'<ellipse cx="{cx}" cy="1.5" rx="2" ry="1.8" fill="#c9a227"/>'
+        f'<ellipse cx="{cx}" cy="{h - 1.5}" rx="2" ry="1.8" fill="#c9a227"/>'
+    )
+    highlight = f'<ellipse cx="{cx - 5}" cy="{cy - 6}" rx="4" ry="2.5" fill="#fff8d8" opacity="0.5"/>'
+    return svg(w, h, body + nubs + highlight, defs)
+
+
+def make_strawberry():
+    w = h = 28
+    cx = cy = 14
+    defs = radial_gradient("g", "#ff8a93", "#e5394b", "#a8202f")
+    body = (
+        f'<path d="M{cx},2 C{cx + 8},2 {cx + 12},10 {cx + 12},16 '
+        f"C{cx + 12},23 {cx + 6},27 {cx},27 C{cx - 6},27 {cx - 12},23 {cx - 12},16 "
+        f'C{cx - 12},10 {cx - 8},2 {cx},2 Z" fill="url(#g)"/>'
+    )
+    seeds = []
+    for i in range(7):
+        angle = i / 7 * 2 * math.pi
+        sx = cx + math.cos(angle) * cx * 0.55
+        sy = cy + 2 + math.sin(angle) * cy * 0.55
+        seeds.append(f'<ellipse cx="{sx:.1f}" cy="{sy:.1f}" rx="1.1" ry="1.6" fill="#f6c445"/>')
+    calyx = f'<path d="M{cx - 6},3 L{cx - 2},7 L{cx},2 L{cx + 2},7 L{cx + 6},3 L{cx + 3},8 L{cx - 3},8 Z" fill="#3fa045"/>'
+    highlight = f'<ellipse cx="{cx - 4}" cy="{cy - 2}" rx="3" ry="2" fill="#ffffff" opacity="0.3"/>'
+    return svg(w, h, body + "".join(seeds) + calyx + highlight, defs)
+
+
+def make_orange():
+    w = h = 48
+    cx = cy = 24
+    defs = radial_gradient("g", "#ffc04d", "#f39c12", "#c67a0a")
+    body = f'<circle cx="{cx}" cy="{cy}" r="23" fill="url(#g)"/>'
+    dots = []
+    for i in range(10):
+        angle = i / 10 * 2 * math.pi + 0.3
+        dist = cx * (0.35 + 0.4 * ((i * 37) % 10) / 10)
+        dx = cx + math.cos(angle) * dist
+        dy = cy + math.sin(angle) * dist
+        dots.append(f'<circle cx="{dx:.1f}" cy="{dy:.1f}" r="1" fill="#d98610" opacity="0.5"/>')
+    stem = f'<ellipse cx="{cx}" cy="3" rx="3" ry="2" fill="#8a5a0a"/>'
+    highlight = f'<ellipse cx="{cx - 8}" cy="{cy - 9}" rx="6" ry="4" fill="#ffffff" opacity="0.3"/>'
+    return svg(w, h, body + "".join(dots) + stem + highlight, defs)
+
+
+def make_blueberry():
+    w = h = 16
+    cx = cy = 8
+    defs = radial_gradient("g", "#7b86d6", "#3b4a9c", "#1f2a5c")
+    body = f'<circle cx="{cx}" cy="{cy}" r="7.5" fill="url(#g)"/>'
+    crown_pts = []
+    for i in range(5):
+        angle = -math.pi / 2 + i / 5 * 2 * math.pi
+        crown_pts.append(f"{cx + math.cos(angle) * 1.6:.1f},{cy - 5.5 + math.sin(angle) * 1.6:.1f}")
+    crown = f'<polygon points="{" ".join(crown_pts)}" fill="#1f2a5c"/>'
+    highlight = f'<ellipse cx="{cx - 2}" cy="{cy - 2.5}" rx="2" ry="1.3" fill="#ffffff" opacity="0.4"/>'
+    return svg(w, h, body + crown + highlight, defs)
+
+
+# ---------------------------------------------------------------------------
+# Obstacle materials x shapes
+# ---------------------------------------------------------------------------
+
+def draw_wood_motif(w, h):
+    lines = []
+    for i in range(3):
+        y0 = h * (0.15 + i * 0.35)
+        lines.append(f'<path d="M2,{y0:.1f} Q{w/2:.1f},{y0 + h*0.1:.1f} {w-2},{y0:.1f}" stroke="#5c3a1e" stroke-width="2" fill="none" opacity="0.6" stroke-linecap="round"/>')
+    knot = f'<ellipse cx="{w*0.7:.1f}" cy="{h*0.6:.1f}" rx="{min(w,h)*0.08:.1f}" ry="{min(w,h)*0.06:.1f}" fill="#5c3a1e" opacity="0.5"/>'
+    return "".join(lines) + knot
+
+
+def draw_terracotta_motif(w, h):
+    return (
+        f'<path d="M2,{h/2:.1f} Q{w/2:.1f},{h/2 + h*0.05:.1f} {w-2},{h/2:.1f}" stroke="#8f4524" stroke-width="2" fill="none" opacity="0.6" stroke-linecap="round"/>'
+        f'<path d="M{w/2:.1f},2 Q{w/2 + w*0.05:.1f},{h/2:.1f} {w/2:.1f},{h-2}" stroke="#8f4524" stroke-width="2" fill="none" opacity="0.6" stroke-linecap="round"/>'
+    )
+
+
+def draw_stone_motif(w, h):
+    cracks = (
+        f'<path d="M{w*0.15:.1f},{h*0.78:.1f} L{w*0.44:.1f},{h*0.3:.1f} L{w*0.72:.1f},{h*0.68:.1f} L{w*0.91:.1f},{h*0.2:.1f}" '
+        f'stroke="#5a5e63" stroke-width="2" fill="none" opacity="0.8" stroke-linecap="round" stroke-linejoin="round"/>'
+    )
+    specks = "".join(
+        f'<circle cx="{w*x:.1f}" cy="{h*y:.1f}" r="0.8" fill="#5a5e63" opacity="0.5"/>'
+        for x, y in [(0.25, 0.4), (0.6, 0.85), (0.8, 0.45)]
+    )
+    return cracks + specks
+
+
+MATERIAL_STYLES = {
+    "wood": ("#b98a5e", "#8a5a32", "#5c3a1e", draw_wood_motif),
+    "terracotta": ("#e6936a", "#c96a3a", "#8f4524", draw_terracotta_motif),
+    "stone": ("#c3c7cc", "#8a8f96", "#5a5e63", draw_stone_motif),
+}
+
+SHAPE_SIZES = {"crate": (64, 64), "plank": (150, 26)}
+
+
+def make_obstacle(material_id, shape_id):
+    light, mid, dark, motif_fn = MATERIAL_STYLES[material_id]
+    w, h = SHAPE_SIZES[shape_id]
+    gid = "g"
+    defs = linear_gradient(gid, light, mid, dark, x1=20, y1=0, x2=80, y2=100)
+    rect = f'<rect x="2" y="2" width="{w-4}" height="{h-4}" rx="6" fill="url(#{gid})" stroke="{dark}" stroke-width="3"/>'
+    return svg(w, h, rect + motif_fn(w, h), defs)
+
+
+# ---------------------------------------------------------------------------
+# Characters
+# ---------------------------------------------------------------------------
+
+def make_aphid():
+    w = h = 40
+    cx = cy = 20
+    defs = radial_gradient("g", "#c3e88a", "#9ccb4a", "#5a7a22")
+    body = f'<circle cx="{cx}" cy="{cy}" r="19" fill="url(#g)"/>'
+    antennae = (
+        f'<path d="M{cx-6},{cy-15} Q{cx-10},{cy-22} {cx-12},{cy-26}" stroke="#5a7a22" stroke-width="2" fill="none" stroke-linecap="round"/>'
+        f'<circle cx="{cx-12}" cy="{cy-26}" r="1.6" fill="#5a7a22"/>'
+        f'<path d="M{cx+6},{cy-15} Q{cx+10},{cy-22} {cx+12},{cy-26}" stroke="#5a7a22" stroke-width="2" fill="none" stroke-linecap="round"/>'
+        f'<circle cx="{cx+12}" cy="{cy-26}" r="1.6" fill="#5a7a22"/>'
+    )
+    blush = (
+        f'<ellipse cx="{cx-11}" cy="{cy+3}" rx="3" ry="2" fill="#e88a8a" opacity="0.4"/>'
+        f'<ellipse cx="{cx+11}" cy="{cy+3}" rx="3" ry="2" fill="#e88a8a" opacity="0.4"/>'
+    )
+    eyes = dot_eyes(cx, cy - h * 0.1, 19 * 0.35, 19 * 0.12, dy=-2)
+    highlight = f'<ellipse cx="{cx-7}" cy="{cy-8}" rx="5" ry="3.5" fill="#ffffff" opacity="0.3"/>'
+    return svg(w, h, body + antennae + blush + eyes + highlight, defs)
+
+
+def make_locust():
+    w, h = 44, 44
+    cx = cy = 22
+    defs = radial_gradient("g", "#93b567", "#6b8e3f", "#44591f")
+    body = f'<ellipse cx="{cx}" cy="{cy}" rx="21" ry="16.5" fill="url(#g)"/>'
+    fold = f'<path d="M{cx-13},{cy} Q{cx},{cy+3} {cx+13},{cy}" stroke="#44591f" stroke-width="2" fill="none" opacity="0.8" stroke-linecap="round"/>'
+    eyes = dot_eyes(cx, cy - 2, 22 * 0.35, 22 * 0.12)
+    highlight = f'<ellipse cx="{cx-8}" cy="{cy-7}" rx="6" ry="4" fill="#ffffff" opacity="0.25"/>'
+    return svg(w, h, body + fold + eyes + highlight, defs)
+
+
+def make_beetle():
+    w = h = 52
+    cx = cy = 26
+    defs = radial_gradient("g", "#544530", "#2b2318", "#14110b")
+    body = f'<circle cx="{cx}" cy="{cy}" r="25" fill="url(#g)"/>'
+    seam = f'<path d="M{cx},{cy-21} L{cx},{cy+21}" stroke="#14110b" stroke-width="2.5" opacity="0.9"/>'
+    gloss = f'<ellipse cx="{cx-9}" cy="{cy-10}" rx="{25*0.25:.1f}" ry="{25*0.18:.1f}" fill="#4a3f2a" opacity="0.6"/>'
+    eyes = dot_eyes(cx, cy - 3, 25 * 0.35, 25 * 0.12)
+    return svg(w, h, body + seam + gloss + eyes, defs)
+
+
+def make_snail():
+    w = h = 48
+    cx = cy = 24
+    defs = radial_gradient("g", "#b08a55", "#8a6a3d", "#5a4428")
+    body = f'<circle cx="{cx}" cy="{cy}" r="23" fill="url(#g)"/>'
+    shell_colors = ["#c9a35f", "#a8814a", "#8a6a3d"]
+    rings = []
+    for i, color in enumerate(shell_colors):
+        ring_r = 23 * (0.7 - i * 0.22)
+        rings.append(f'<circle cx="{cx}" cy="{cy}" r="{ring_r:.1f}" fill="none" stroke="{color}" stroke-width="3"/>')
+        rings.append(f'<circle cx="{cx}" cy="{cy}" r="{ring_r:.1f}" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.25"/>')
+    stalks = (
+        f'<path d="M{cx-6},{cy-21} L{cx-6},{cy-28}" stroke="#5a4428" stroke-width="2" stroke-linecap="round"/>'
+        f'<circle cx="{cx-6}" cy="{cy-28}" r="1.8" fill="#5a4428"/>'
+        f'<path d="M{cx+6},{cy-21} L{cx+6},{cy-28}" stroke="#5a4428" stroke-width="2" stroke-linecap="round"/>'
+        f'<circle cx="{cx+6}" cy="{cy-28}" r="1.8" fill="#5a4428"/>'
+    )
+    return svg(w, h, body + "".join(rings) + stalks, defs)
+
+
+# ---------------------------------------------------------------------------
+# Environment + slingshot
+# ---------------------------------------------------------------------------
+
+def make_ground(world_width, ground_height):
+    w, h = world_width, ground_height
+    grass_h = 16
+    defs = (
+        linear_gradient("grass", "#8fd973", "#6fae52", "#53903d", x1=0, y1=0, x2=0, y2=100)
+        + linear_gradient("soil", "#8a5a32", "#6b4226", "#4a2d19", x1=0, y1=0, x2=0, y2=100)
+    )
+    # Scalloped top edge for the grass band.
+    seg = 20
+    pts = [f"M0,{grass_h}"]
+    x = 0
+    up = True
+    while x < w:
+        nx = min(x + seg, w)
+        midy = 0 if up else grass_h * 0.5
+        pts.append(f"Q{(x+nx)/2:.0f},{midy:.0f} {nx},{grass_h*0.3:.0f}")
+        x = nx
+        up = not up
+    pts.append(f"L{w},{h} L0,{h} Z")
+    grass_path = f'<path d="{" ".join(pts)}" fill="url(#grass)"/>'
+    soil_rect = f'<rect x="0" y="{grass_h}" width="{w}" height="{h-grass_h}" fill="url(#soil)"/>'
+    specks = "".join(
+        f'<ellipse cx="{(i*97) % w}" cy="{grass_h + 8 + (i*13) % (h-grass_h-12)}" rx="3" ry="1.6" fill="#3d2514" opacity="0.35"/>'
+        for i in range(max(1, w // 60))
+    )
+    return svg(w, h, soil_rect + grass_path + specks, defs)
+
+
+def make_sky(world_width, world_height):
+    w, h = world_width, world_height
+    defs = linear_gradient("sky", "#5fa8dc", "#9fd3f0", "#ddf2fb", x1=0, y1=0, x2=0, y2=100)
+    bg = f'<rect x="0" y="0" width="{w}" height="{h}" fill="url(#sky)"/>'
+    clouds = []
+    cloud_positions = [(0.12, 0.18), (0.32, 0.1), (0.55, 0.22), (0.8, 0.12)]
+    for cx_frac, cy_frac in cloud_positions:
+        cx, cy = w * cx_frac, h * cy_frac
+        clouds.append(
+            f'<ellipse cx="{cx:.0f}" cy="{cy:.0f}" rx="55" ry="22" fill="#ffffff" opacity="0.55"/>'
+            f'<ellipse cx="{cx+45:.0f}" cy="{cy+6:.0f}" rx="38" ry="16" fill="#ffffff" opacity="0.5"/>'
+            f'<ellipse cx="{cx-40:.0f}" cy="{cy+8:.0f}" rx="32" ry="14" fill="#ffffff" opacity="0.5"/>'
+        )
+    return svg(w, h, bg + "".join(clouds), defs)
+
+
+def make_sling_post(w, h):
+    defs = linear_gradient("g", "#9a6b42", "#6b4226", "#40280f", x1=0, y1=0, x2=100, y2=0)
+    post = f'<rect x="1" y="0" width="{w-2}" height="{h}" rx="{w/2:.1f}" fill="url(#g)"/>'
+    grain = "".join(
+        f'<path d="M{w*0.35:.1f},{h*y:.1f} Q{w*0.55:.1f},{h*(y+0.06):.1f} {w*0.4:.1f},{h*(y+0.12):.1f}" '
+        f'stroke="#40280f" stroke-width="1.2" fill="none" opacity="0.5" stroke-linecap="round"/>'
+        for y in (0.1, 0.4, 0.7)
+    )
+    return svg(w, h, post + grain, defs)
+
+
+def make_shard():
+    w = h = 24
+    defs = linear_gradient("g", "#ffffff", "#e6e6e6", "#c9c9c9", x1=0, y1=0, x2=100, y2=100)
+    poly = f'<polygon points="4,2 22,6 20,22 6,20 2,12" fill="url(#g)"/>'
+    return svg(w, h, poly, defs)
+
+
+def make_droplet():
+    w, h = 20, 24
+    defs = linear_gradient("g", "#ffffff", "#e6e6e6", "#c9c9c9", x1=0, y1=0, x2=100, y2=100)
+    drop = (
+        f'<path d="M{w/2},2 C{w/2+7},10 {w-2},15 {w/2},{h-2} '
+        f'C2,15 {w/2-7},10 {w/2},2 Z" fill="url(#g)"/>'
+    )
+    return svg(w, h, drop, defs)
+
+
+def main():
+    files = {
+        "watermelon.svg": make_watermelon(),
+        "lemon.svg": make_lemon(),
+        "strawberry.svg": make_strawberry(),
+        "orange.svg": make_orange(),
+        "blueberry.svg": make_blueberry(),
+        "wood-crate.svg": make_obstacle("wood", "crate"),
+        "wood-plank.svg": make_obstacle("wood", "plank"),
+        "terracotta-crate.svg": make_obstacle("terracotta", "crate"),
+        "terracotta-plank.svg": make_obstacle("terracotta", "plank"),
+        "stone-crate.svg": make_obstacle("stone", "crate"),
+        "stone-plank.svg": make_obstacle("stone", "plank"),
+        "char-aphid.svg": make_aphid(),
+        "char-locust.svg": make_locust(),
+        "char-beetle.svg": make_beetle(),
+        "char-snail.svg": make_snail(),
+        "ground.svg": make_ground(1280, 70),
+        "sky.svg": make_sky(1280, 720),
+        "sling-post.svg": make_sling_post(18, 220),
+        "shard.svg": make_shard(),
+        "droplet.svg": make_droplet(),
+    }
+    for name, content in files.items():
+        write(name, content)
+    print(f"Wrote {len(files)} SVG files to {OUT_DIR}")
+
+
+if __name__ == "__main__":
+    main()
