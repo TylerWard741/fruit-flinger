@@ -36,12 +36,19 @@ export const DEFEAT_TIERS: Record<DefeatTier, TierDef> = {
 
 type TierEffectiveness = Partial<Record<DefeatTier, number>>;
 
+// Same reasoning as the materials.ts table this mirrors: Coconut gets no entry (defaults to 1.0,
+// best all-around), Banana/Pineapple sit near Orange's row, Kiwi sits close to Blueberry's (same
+// agile niche, distinct numbers).
 const FRUIT_TIER_EFFECTIVENESS: Record<FruitType, TierEffectiveness> = {
   watermelon: { armored: 0.75 },
   lemon: { armored: 0.2 },
   strawberry: { armored: 0.22 },
   orange: { armored: 0.45 },
   blueberry: { armored: 0.15 },
+  banana: { armored: 0.4 },
+  pineapple: { armored: 0.55 },
+  coconut: {},
+  kiwi: { armored: 0.16 },
 };
 
 export function getCharacterEffectiveness(fruitType: FruitType, tier: DefeatTier): number {

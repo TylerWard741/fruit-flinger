@@ -137,6 +137,86 @@ def make_orange():
     return svg(w, h, body + "".join(dots) + stem + highlight, defs)
 
 
+def make_banana():
+    w = h = 44
+    defs = linear_gradient("g", "#fff3b0", "#f0d23e", "#b89020", x1=15, y1=10, x2=85, y2=90)
+    body = (
+        '<path d="M10,36 C5,27 6,13 16,6 C22,2 31,2 37,7 '
+        'C31,5 23,7 17,13 C11,19 9,27 10,36 Z" fill="url(#g)" stroke="#8a6a1e" stroke-width="1.5"/>'
+    )
+    tip = '<ellipse cx="36" cy="8" rx="3" ry="2.4" fill="#5c3a1e" transform="rotate(25 36 8)"/>'
+    ridges = []
+    for i in range(3):
+        x0, y0 = 10 + i * 6, 33 - i * 6
+        xq, yq = 18 + i * 5, 22 - i * 5
+        x2, y2 = 24 + i * 5, 12 - i * 4
+        ridges.append(
+            f'<path d="M{x0},{y0} Q{xq},{yq} {x2},{y2}" stroke="#c9a227" stroke-width="1" fill="none" opacity="0.4"/>'
+        )
+    ridges = "".join(ridges)
+    highlight = '<ellipse cx="14" cy="24" rx="3" ry="6" fill="#ffffff" opacity="0.3" transform="rotate(-30 14 24)"/>'
+    return svg(w, h, body + tip + ridges + highlight, defs)
+
+
+def make_pineapple():
+    w, h = 42, 42
+    cx = 21
+    defs = linear_gradient("g", "#f4c15c", "#d89b2e", "#8a5a0a", x1=20, y1=0, x2=80, y2=100)
+    body = f'<ellipse cx="{cx}" cy="26" rx="16" ry="14" fill="url(#g)" stroke="#8a5a0a" stroke-width="2"/>'
+    # Diamond crosshatch rind pattern, clipped loosely to the body oval by keeping lines short and
+    # centered rather than actually clipping (stays on the safe SVG subset — see module docstring).
+    diamonds = []
+    for row in range(4):
+        y = 15 + row * 7
+        offset = 4 if row % 2 else 0
+        for col in range(-2, 3):
+            x = cx + col * 7 + offset
+            diamonds.append(
+                f'<path d="M{x},{y} L{x + 4},{y + 4} L{x},{y + 8} L{x - 4},{y + 4} Z" '
+                f'fill="none" stroke="#8a5a0a" stroke-width="1" opacity="0.5"/>'
+            )
+    spikes = []
+    for i in range(5):
+        sx = cx + (i - 2) * 5
+        spikes.append(f'<path d="M{sx},14 L{sx + 2.5},1 L{sx + 5},14 Z" fill="url(#crown)"/>')
+    crown_defs = linear_gradient("crown", "#8fcf4a", "#5c9c35", "#3f7a24", x1=0, y1=0, x2=0, y2=100)
+    highlight = '<ellipse cx="14" cy="20" rx="4" ry="6" fill="#ffffff" opacity="0.25"/>'
+    return svg(w, h, body + "".join(diamonds) + "".join(spikes) + highlight, defs + crown_defs)
+
+
+def make_coconut():
+    w = h = 52
+    cx = cy = 26
+    defs = radial_gradient("g", "#8a6a4a", "#5c4430", "#3a2a1c", cx=35, cy=30, r=75)
+    body = f'<circle cx="{cx}" cy="{cy}" r="24" fill="url(#g)"/>'
+    hairs = []
+    for i in range(18):
+        angle = i / 18 * 2 * math.pi
+        x1, y1 = cx + math.cos(angle) * 21, cy + math.sin(angle) * 21
+        x2, y2 = cx + math.cos(angle) * 25, cy + math.sin(angle) * 25
+        hairs.append(f'<path d="M{x1:.1f},{y1:.1f} L{x2:.1f},{y2:.1f}" stroke="#2a1c12" stroke-width="1.3" opacity="0.5"/>')
+    eyes = "".join(
+        f'<ellipse cx="{x}" cy="{y}" rx="2.2" ry="2.6" fill="#1a120c"/>'
+        for x, y in [(cx - 6, cy - 14), (cx + 6, cy - 14), (cx, cy - 6)]
+    )
+    highlight = f'<ellipse cx="{cx - 9}" cy="{cy - 10}" rx="5" ry="3.5" fill="#ffffff" opacity="0.18"/>'
+    return svg(w, h, body + "".join(hairs) + eyes + highlight, defs)
+
+
+def make_kiwi():
+    w = h = 20
+    cx = cy = 10
+    defs = radial_gradient("g", "#cbd87a", "#8fae3d", "#5c7a24", cx=35, cy=32, r=75)
+    body = f'<circle cx="{cx}" cy="{cy}" r="9.5" fill="url(#g)"/>'
+    fuzz = "".join(
+        f'<circle cx="{cx + math.cos(i / 10 * 2 * math.pi) * 7:.1f}" '
+        f'cy="{cy + math.sin(i / 10 * 2 * math.pi) * 7:.1f}" r="0.6" fill="#3f5c1a" opacity="0.5"/>'
+        for i in range(10)
+    )
+    highlight = f'<ellipse cx="{cx - 3}" cy="{cy - 3}" rx="2.5" ry="1.6" fill="#ffffff" opacity="0.35"/>'
+    return svg(w, h, body + fuzz + highlight, defs)
+
+
 def make_blueberry():
     w = h = 16
     cx = cy = 8
@@ -350,6 +430,10 @@ def main():
         "strawberry.svg": make_strawberry(),
         "orange.svg": make_orange(),
         "blueberry.svg": make_blueberry(),
+        "banana.svg": make_banana(),
+        "pineapple.svg": make_pineapple(),
+        "coconut.svg": make_coconut(),
+        "kiwi.svg": make_kiwi(),
         "wood-crate.svg": make_obstacle("wood", "crate"),
         "wood-plank.svg": make_obstacle("wood", "plank"),
         "terracotta-crate.svg": make_obstacle("terracotta", "crate"),

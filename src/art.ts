@@ -8,6 +8,10 @@ export const ART_KEYS = {
   strawberry: "art-strawberry",
   orange: "art-orange",
   blueberry: "art-blueberry",
+  banana: "art-banana",
+  pineapple: "art-pineapple",
+  coconut: "art-coconut",
+  kiwi: "art-kiwi",
   "wood-crate": "art-wood-crate",
   "wood-plank": "art-wood-plank",
   "terracotta-crate": "art-terracotta-crate",
@@ -42,6 +46,13 @@ export function loadArt(scene: Phaser.Scene): void {
   small("strawberry", "strawberry.svg", 28, 28);
   small("orange", "orange.svg", 48, 48);
   small("blueberry", "blueberry.svg", 16, 16);
+  // Square canvases even for non-circular-looking fruit (banana/pineapple), matching every other
+  // fruit texture, since sprites are always displayed at setDisplaySize(radius * 2, radius * 2) — a
+  // non-square source would stretch/distort when squeezed into that square display size.
+  small("banana", "banana.svg", 44, 44);
+  small("pineapple", "pineapple.svg", 42, 42);
+  small("coconut", "coconut.svg", 64, 64);
+  small("kiwi", "kiwi.svg", 20, 20);
 
   small("wood-crate", "wood-crate.svg", 64, 64);
   small("wood-plank", "wood-plank.svg", 150, 26);
@@ -76,6 +87,10 @@ export const FRUIT_SPLAT_COLOR: Record<FruitType, number> = {
   strawberry: 0xcf2a3f,
   orange: 0xf39c12,
   blueberry: 0x3b4a9c,
+  banana: 0xf3d54e,
+  pineapple: 0xe8b23a,
+  coconut: 0x6b4a32,
+  kiwi: 0x8fae3d,
 };
 
 export const MATERIAL_SHARD_COLOR: Record<MaterialId, number> = {

@@ -2,7 +2,16 @@ import { VALID_MATERIAL_IDS, type MaterialId } from "./materials";
 import { VALID_SHAPE_IDS, type ShapeId } from "./shapes";
 import { VALID_CHARACTER_IDS, type CharacterId } from "./characters";
 
-export type FruitType = "watermelon" | "lemon" | "strawberry" | "orange" | "blueberry";
+export type FruitType =
+  | "watermelon"
+  | "lemon"
+  | "strawberry"
+  | "orange"
+  | "blueberry"
+  | "banana"
+  | "pineapple"
+  | "coconut"
+  | "kiwi";
 
 export interface ObstacleSpec {
   x: number;
@@ -52,7 +61,17 @@ export interface RawLevelData {
   starThresholds?: StarThresholds;
 }
 
-const VALID_FRUIT_TYPES: readonly FruitType[] = ["watermelon", "lemon", "strawberry", "orange", "blueberry"];
+const VALID_FRUIT_TYPES: readonly FruitType[] = [
+  "watermelon",
+  "lemon",
+  "strawberry",
+  "orange",
+  "blueberry",
+  "banana",
+  "pineapple",
+  "coconut",
+  "kiwi",
+];
 const VALID_STRUCTURE_TYPES: readonly StructureSpec["type"][] = ["pyramid", "tower", "bridge", "seesaw"];
 
 function isObstacleSpec(value: unknown): value is ObstacleSpec {
