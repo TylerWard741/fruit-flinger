@@ -21,13 +21,17 @@ export const CHAPTERS: ChapterDef[] = [
       "level-10",
     ],
   },
-  // Real level content is Story #41's job — an empty levelIds list is a deliberate placeholder so
-  // Story #34 (chapter navigation & unlock gating) has a second chapter to navigate to and gate; see
-  // docs/specs/013-chapter-navigation-unlock-gating.md's Decision log.
   {
     id: "chapter-2",
     title: "Market / Tropical",
-    levelIds: [],
+    levelIds: [
+      "level-11",
+      "level-12",
+      "level-13",
+      "level-14",
+      "level-15",
+      "level-16",
+    ],
   },
 ];
 
