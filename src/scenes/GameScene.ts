@@ -13,7 +13,7 @@ import type { FruitType, LevelData } from "../levels/types";
 import { MATERIALS, getEffectiveness, type MaterialId } from "../levels/materials";
 import { SHAPES } from "../levels/shapes";
 import { CHARACTERS, DEFEAT_TIERS, getCharacterEffectiveness, type CharacterId } from "../levels/characters";
-import { ABILITY_PIECE_RADIUS, getAbilityPieces } from "../abilities";
+import { ABILITY_PIECE_RADIUS, getAbilityPieces, type PieceAbilityId } from "../abilities";
 import { simulateTrajectory } from "../trajectory";
 import { SOUND_KEYS, loadAudio } from "../audio";
 import {
@@ -286,12 +286,49 @@ export class GameScene extends Phaser.Scene {
     if (!config.ability) return;
 
     const original = this.inFlightFruits[0];
+    // The 3 ability shapes (arm-for-later, instant stat boost, instant multi-piece split) don't share
+    // meaningful structure beyond "consumes one tap" — see docs/specs/019-fruit-special-abilities-
+    // spike-pierce-banana.md.
+    switch (config.ability) {
+      case "spikePierce":
+        this.armSpikePierce(original);
+        break;
+      case "bounceBoost":
+        this.triggerBounceBoost(original);
+        break;
+      case "segmentSplit":
+      case "clusterBurst":
+        this.triggerPieceSplit(original, config.ability);
+        break;
+    }
+    this.abilityUsedThisFlight = true;
+  }
+
+  // Nothing visible happens yet -- there's nothing to stick to mid-air. The actual stick resolves in
+  // onCollisionStart()/stickFruit() at the next qualifying hit.
+  private armSpikePierce(fruit: MatterImage): void {
+    fruit.setData("spikePierceArmed", true);
+  }
+
+  private triggerBounceBoost(fruit: MatterImage): void {
+    const body = fruit.body as { velocity: { x: number; y: number } };
+    const BOOST_FACTOR = 1.35;
+    const UPWARD_KICK = -6;
+    fruit.setVelocity(body.velocity.x * BOOST_FACTOR, body.velocity.y * BOOST_FACTOR + UPWARD_KICK);
+    // Raises bounce for the remainder of this flight only -- banana's base restitution (0.6, already
+    // the highest of any fruit) is untouched for every other flight.
+    fruit.setBounce(0.9);
+    this.spawnBurst(fruit.x, fruit.y, ART_KEYS.droplet, FRUIT_SPLAT_COLOR.banana, 4);
+  }
+
+  private triggerPieceSplit(original: MatterImage, ability: PieceAbilityId): void {
+    const config = FRUIT_CONFIG[this.inFlightFruitType as FruitType];
     const body = original.body as { velocity: { x: number; y: number } };
     const speed = Math.hypot(body.velocity.x, body.velocity.y);
     const baseAngle = Math.atan2(body.velocity.y, body.velocity.x);
-    const pieceRadius = ABILITY_PIECE_RADIUS[config.ability];
+    const pieceRadius = ABILITY_PIECE_RADIUS[ability];
 
-    const pieces = getAbilityPieces(config.ability).map((piece) => {
+    const pieces = getAbilityPieces(ability).map((piece) => {
       const img = this.matter.add.image(original.x, original.y, config.textureKey, undefined, {
         friction: config.friction,
         frictionAir: config.frictionAir,
@@ -311,7 +348,6 @@ export class GameScene extends Phaser.Scene {
 
     original.destroy();
     this.inFlightFruits = pieces;
-    this.abilityUsedThisFlight = true;
   }
 
   // MAX_PULL_DISTANCE is tuned as a real on-screen (CSS pixel) drag distance. The game's
@@ -434,6 +470,16 @@ export class GameScene extends Phaser.Scene {
         const materialId = target.getData ? (target.getData("materialId") as MaterialId | undefined) : undefined;
         const characterId = target.getData ? (target.getData("characterId") as CharacterId | undefined) : undefined;
 
+        // Independent of the destroy-threshold logic below: a Spike-Pierce hit sticks the fruit
+        // whether or not the same hit also destroys what it hit — see
+        // docs/specs/019-fruit-special-abilities-spike-pierce-banana.md.
+        if (materialId || characterId) {
+          const spikePierceArmed = hitter?.getData ? !!hitter.getData("spikePierceArmed") : false;
+          if (spikePierceArmed && speed > IMPACT_SOUND_SPEED_THRESHOLD) {
+            this.stickFruit(hitter as MatterImage, target);
+          }
+        }
+
         if (materialId) {
           const effectiveness = fruitType ? getEffectiveness(fruitType, materialId) : 1.0;
           if (speed * effectiveness > MATERIALS[materialId].destroySpeedThreshold) {
@@ -523,6 +569,34 @@ export class GameScene extends Phaser.Scene {
       recordLevelResult(this.levelId, stars);
       this.showBanner(`Level complete! ${formatStars(stars)}\nTap to continue`, true);
     }
+  }
+
+  // Spike Pierce's resolution: sticks the fruit where it hit instead of letting it bounce off. The
+  // `stuck` guard makes this idempotent, since a now-static stuck fruit keeps generating collision
+  // events with later fruit indefinitely.
+  private stickFruit(fruit: MatterImage, target: MatterImage): void {
+    if (fruit.getData("stuck")) return;
+    fruit.setData("stuck", true);
+    fruit.setVelocity(0, 0);
+    fruit.setAngularVelocity(0);
+    fruit.setStatic(true);
+    // A small nudge toward the target's center so the fruit reads as embedded in its surface rather
+    // than floating exactly at the original contact point.
+    const angle = Phaser.Math.Angle.Between(fruit.x, fruit.y, target.x, target.y);
+    fruit.setPosition(fruit.x + Math.cos(angle) * 6, fruit.y + Math.sin(angle) * 6);
+    this.tweens.add({
+      targets: fruit,
+      scaleX: fruit.scaleX * 1.12,
+      scaleY: fruit.scaleY * 1.12,
+      duration: 80,
+      yoyo: true,
+      ease: "Quad.easeOut",
+    });
+    // Removed immediately rather than left for the normal settle-timer path: a static body's speed is
+    // always 0, which would otherwise pass that check on the very next frame and destroy it with a
+    // splat almost instantly — the opposite of "a visible stuck state."
+    const idx = this.inFlightFruits.indexOf(fruit);
+    if (idx !== -1) this.inFlightFruits.splice(idx, 1);
   }
 
   // A qualifying hit against an exposed boss: either it's the final hit (defeats it, same as any
