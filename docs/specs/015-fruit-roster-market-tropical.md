@@ -126,3 +126,12 @@ power-curve choice for a fruit the roadmap describes as "very heavy, hard shell"
 weakness — its actual in-play limitation comes from its low restitution (can't bounce through a chain
 of obstacles the way a bouncier fruit can), not from needing a harder hit on any one obstacle, so no
 effectiveness discount models anything real.
+
+**2027-01-02 (cont'd) — merge-conflict follow-up:** Story #35 (obstacle materials) merged to `develop`
+before this story did, adding `metal`/`basket` columns to `FRUIT_MATERIAL_EFFECTIVENESS` for the 5
+existing fruits. Resolving the resulting merge conflict, Banana/Pineapple/Kiwi were given `metal`/
+`basket` entries too (previously only `wood`/`terracotta`/`stone` existed for them, since this story
+was written before Story #35 existed on `develop`), following the exact same row-relationship each
+fruit already established against wood/terracotta/stone — e.g. Banana's metal/basket sit at the same
+relative position below Orange's that its wood/terracotta/stone values already did. Coconut still gets
+no entries in any column, consistent with its existing no-discount decision above.
