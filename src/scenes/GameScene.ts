@@ -217,10 +217,7 @@ export class GameScene extends Phaser.Scene {
       img.setDepth(20);
       const angle = baseAngle + piece.angleOffset;
       const pieceSpeed = speed * piece.speedFactor;
-      this.matter.body.setVelocity(img.body as MatterJS.BodyType, {
-        x: Math.cos(angle) * pieceSpeed,
-        y: Math.sin(angle) * pieceSpeed,
-      });
+      img.setVelocity(Math.cos(angle) * pieceSpeed, Math.sin(angle) * pieceSpeed);
       return img;
     });
 
