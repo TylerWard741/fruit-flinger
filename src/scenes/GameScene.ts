@@ -13,6 +13,7 @@ import { DEFAULT_LEVEL_ID, getLevel } from "../levels";
 import type { FruitType, LevelData } from "../levels/types";
 import { MATERIALS, getEffectiveness, textureKeyFor, type MaterialId } from "../levels/materials";
 import { CHARACTERS, DEFEAT_TIERS, getCharacterEffectiveness, type CharacterId } from "../levels/characters";
+import { ABILITY_PIECE_RADIUS, getAbilityPieces } from "../abilities";
 
 type MatterImage = Phaser.Physics.Matter.Image;
 
@@ -27,7 +28,9 @@ export class GameScene extends Phaser.Scene {
   private targetsRemaining = 0;
   private activeFruit: MatterImage | null = null;
   private activeFruitRadius = 0;
-  private inFlightFruit: MatterImage | null = null;
+  private inFlightFruits: MatterImage[] = [];
+  private inFlightFruitType: FruitType | null = null;
+  private abilityUsedThisFlight = false;
   private isDragging = false;
   private launchedAt = 0;
   private nextSpawnAt = 0;
@@ -54,7 +57,9 @@ export class GameScene extends Phaser.Scene {
     this.targetsRemaining = 0;
     this.activeFruit = null;
     this.activeFruitRadius = 0;
-    this.inFlightFruit = null;
+    this.inFlightFruits = [];
+    this.inFlightFruitType = null;
+    this.abilityUsedThisFlight = false;
     this.isDragging = false;
     this.launchedAt = 0;
     this.nextSpawnAt = 0;
@@ -175,11 +180,50 @@ export class GameScene extends Phaser.Scene {
 
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
     if (this.gameOver) return;
-    if (!this.activeFruit) return;
-    const dist = Phaser.Math.Distance.Between(pointer.worldX, pointer.worldY, this.activeFruit.x, this.activeFruit.y);
-    if (dist <= this.activeFruitRadius * 2.2) {
-      this.isDragging = true;
+    if (this.activeFruit) {
+      const dist = Phaser.Math.Distance.Between(pointer.worldX, pointer.worldY, this.activeFruit.x, this.activeFruit.y);
+      if (dist <= this.activeFruitRadius * 2.2) {
+        this.isDragging = true;
+      }
+      return;
     }
+    this.triggerAbility();
+  }
+
+  // Tap anywhere on screen (not just on the fruit itself — it may be moving fast) while exactly
+  // one in-flight body exists and that flight's fruit has an ability that hasn't fired yet.
+  private triggerAbility(): void {
+    if (this.abilityUsedThisFlight || this.inFlightFruits.length !== 1 || !this.inFlightFruitType) return;
+    const config = FRUIT_CONFIG[this.inFlightFruitType];
+    if (!config.ability) return;
+
+    const original = this.inFlightFruits[0];
+    const body = original.body as { velocity: { x: number; y: number } };
+    const speed = Math.hypot(body.velocity.x, body.velocity.y);
+    const baseAngle = Math.atan2(body.velocity.y, body.velocity.x);
+    const pieceRadius = ABILITY_PIECE_RADIUS[config.ability];
+
+    const pieces = getAbilityPieces(config.ability).map((piece) => {
+      const img = this.matter.add.image(original.x, original.y, config.textureKey, undefined, {
+        friction: config.friction,
+        frictionAir: config.frictionAir,
+        restitution: config.restitution,
+        density: config.density,
+        circleRadius: pieceRadius,
+      }) as MatterImage;
+      img.setCircle(pieceRadius);
+      img.setDisplaySize(pieceRadius * 2, pieceRadius * 2);
+      img.setData("fruitType", this.inFlightFruitType);
+      img.setDepth(20);
+      const angle = baseAngle + piece.angleOffset;
+      const pieceSpeed = speed * piece.speedFactor;
+      img.setVelocity(Math.cos(angle) * pieceSpeed, Math.sin(angle) * pieceSpeed);
+      return img;
+    });
+
+    original.destroy();
+    this.inFlightFruits = pieces;
+    this.abilityUsedThisFlight = true;
   }
 
   // MAX_PULL_DISTANCE is tuned as a real on-screen (CSS pixel) drag distance. The game's
@@ -237,7 +281,9 @@ export class GameScene extends Phaser.Scene {
 
     this.launchedAt = this.time.now;
     this.clearBands();
-    this.inFlightFruit = fruit;
+    this.inFlightFruits = [fruit];
+    this.inFlightFruitType = fruit.getData("fruitType") as FruitType;
+    this.abilityUsedThisFlight = false;
     this.activeFruit = null;
     this.fruitsLeft -= 1;
     this.updateHud();
@@ -309,16 +355,21 @@ export class GameScene extends Phaser.Scene {
   update(): void {
     if (this.gameOver || this.isDragging) return;
 
-    if (this.inFlightFruit) {
-      const fruit = this.inFlightFruit;
-      const offBounds = fruit.x > WORLD_WIDTH + 100 || fruit.y > WORLD_HEIGHT + 300;
-      const body = fruit.body as { speed?: number };
-      const settled = this.time.now - this.launchedAt > 700 && (body.speed ?? 1) < 0.3;
-      const timedOut = this.time.now - this.launchedAt > 3000;
+    if (this.inFlightFruits.length > 0) {
+      for (let i = this.inFlightFruits.length - 1; i >= 0; i--) {
+        const fruit = this.inFlightFruits[i];
+        const offBounds = fruit.x > WORLD_WIDTH + 100 || fruit.y > WORLD_HEIGHT + 300;
+        const body = fruit.body as { speed?: number };
+        const settled = this.time.now - this.launchedAt > 700 && (body.speed ?? 1) < 0.3;
+        const timedOut = this.time.now - this.launchedAt > 3000;
 
-      if (offBounds || settled || timedOut) {
-        fruit.destroy();
-        this.inFlightFruit = null;
+        if (offBounds || settled || timedOut) {
+          fruit.destroy();
+          this.inFlightFruits.splice(i, 1);
+        }
+      }
+      if (this.inFlightFruits.length === 0) {
+        this.inFlightFruitType = null;
         this.nextSpawnAt = this.time.now + 350;
       }
       return;
