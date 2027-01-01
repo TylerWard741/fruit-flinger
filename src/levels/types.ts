@@ -23,6 +23,10 @@ export interface ObstacleSpec {
   // until every isGuard obstacle in the level is destroyed — see
   // docs/specs/017-chapter2-miniboss-mold-king.md.
   isGuard?: boolean;
+  // True suspends this obstacle from a fixed point above its spawn position via a Matter constraint,
+  // instead of resting on the ground/another obstacle — see
+  // docs/specs/018-obstacle-structural-variety-market-tropical.md.
+  isHanging?: boolean;
 }
 
 /**
@@ -31,7 +35,7 @@ export interface ObstacleSpec {
  * arrangement by type instead of listing every block by hand.
  */
 export interface StructureSpec {
-  type: "pyramid" | "tower" | "bridge" | "seesaw";
+  type: "pyramid" | "tower" | "bridge" | "seesaw" | "shelf" | "hangingBasket";
   x: number;
   groundY: number;
   materialId: MaterialId;
@@ -79,7 +83,14 @@ const VALID_FRUIT_TYPES: readonly FruitType[] = [
   "coconut",
   "kiwi",
 ];
-const VALID_STRUCTURE_TYPES: readonly StructureSpec["type"][] = ["pyramid", "tower", "bridge", "seesaw"];
+const VALID_STRUCTURE_TYPES: readonly StructureSpec["type"][] = [
+  "pyramid",
+  "tower",
+  "bridge",
+  "seesaw",
+  "shelf",
+  "hangingBasket",
+];
 
 function isObstacleSpec(value: unknown): value is ObstacleSpec {
   if (typeof value !== "object" || value === null) return false;
@@ -92,7 +103,8 @@ function isObstacleSpec(value: unknown): value is ObstacleSpec {
     typeof o.shape === "string" &&
     VALID_SHAPE_IDS.includes(o.shape as ShapeId) &&
     typeof o.isTarget === "boolean" &&
-    (o.isGuard === undefined || typeof o.isGuard === "boolean")
+    (o.isGuard === undefined || typeof o.isGuard === "boolean") &&
+    (o.isHanging === undefined || typeof o.isHanging === "boolean")
   );
 }
 

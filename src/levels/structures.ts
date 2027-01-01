@@ -17,6 +17,10 @@ export function buildStructureObstacles(spec: StructureSpec): ObstacleSpec[] {
       return buildBridge(spec);
     case "seesaw":
       return buildSeesaw(spec);
+    case "shelf":
+      return buildShelf(spec);
+    case "hangingBasket":
+      return buildHangingBasket(spec);
   }
 }
 
@@ -78,5 +82,45 @@ function buildSeesaw({ x, groundY, materialId }: StructureSpec): ObstacleSpec[] 
   return [
     { x, y: groundY, materialId, shape: "crate", isTarget: true },
     { x: x + plankOffset, y: plankY, materialId, shape: "plank", isTarget: true },
+  ];
+}
+
+// A 3-leg, 2-span shelf run: reuses the bridge's own proven-stable leg/plank geometry twice over
+// (each plank spans exactly one bridge-proportioned gap between 2 adjacent legs), rather than
+// inventing a new stacking geometry. Reads as a longer stall counter/shelving run, not a single short
+// bridge -- a genuinely different footprint and piece count (5 pieces across 2 spans vs a bridge's 3
+// across 1). Verified via Playwright that destroying a leg doesn't visibly drop its neighboring plank
+// any more than destroying a leg of the existing `bridge` already does -- confirmed that's a
+// pre-existing engine/config trait (every obstacle settles slightly below its spawn height, leaving an
+// elevated plank resting against the ground itself), not a gap specific to this shape, and out of scope
+// to fix here. This shape's distinctiveness is its layout, not a collapse animation neither it nor
+// `bridge` actually produces. (An earlier design rested 1-2 "goods" crates directly on top of a single
+// shelf plank; verified via Playwright that resting anything on top of a plank was separately unstable
+// in this engine/config -- the crates slowly tipped onto their sides over ~1-2s even fully within the
+// plank's footprint and well clear of each other -- so the design was changed to never stack a body on
+// a plank at all, keeping only the leg/plank contact shape `bridge` already relies on.)
+function buildShelf({ x, groundY, materialId }: StructureSpec): ObstacleSpec[] {
+  const { height: crateH } = SHAPES.crate;
+  const { height: plankH } = SHAPES.plank;
+  const legGap = 100;
+  const shelfY = groundY - crateH / 2 - plankH / 2;
+  const legXs = [x - legGap, x, x + legGap];
+  const plankXs = [x - legGap / 2, x + legGap / 2];
+  return [
+    ...legXs.map((legX) => ({ x: legX, y: groundY, materialId, shape: "crate" as const, isTarget: true })),
+    ...plankXs.map((plankX) => ({ x: plankX, y: shelfY, materialId, shape: "plank" as const, isTarget: true })),
+  ];
+}
+
+// A pair of baskets suspended from a fixed point above, rather than resting on the ground or another
+// obstacle -- the one arrangement in this set with a genuinely new physics feel (pendulum-like swing
+// under a hit), via GameScene's isHanging handling (a real Matter constraint, not a visual trick). `x`
+// is the midpoint between the two baskets; `groundY` is reused as their resting height rather than a
+// literal ground contact point, matching every other arrangement's anchor convention.
+function buildHangingBasket({ x, groundY, materialId }: StructureSpec): ObstacleSpec[] {
+  const basketGap = 90;
+  return [
+    { x: x - basketGap / 2, y: groundY, materialId, shape: "crate", isTarget: true, isHanging: true },
+    { x: x + basketGap / 2, y: groundY, materialId, shape: "crate", isTarget: true, isHanging: true },
   ];
 }

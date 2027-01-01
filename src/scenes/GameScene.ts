@@ -43,6 +43,11 @@ const IMPACT_SOUND_COOLDOWN_MS = 80;
 // hit producing multiple same-step collision events would decrement a boss's hitsRemaining more than
 // once per real impact.
 const BOSS_HIT_COOLDOWN_MS = 100;
+// A hanging obstacle's rope length/stiffness (Story #39). High but not 1.0: stiff enough that the
+// rope doesn't visibly stretch under its own weight, loose enough that a hit still reads as a swing
+// rather than an instant snap-back to rest.
+const HANGING_ROPE_LENGTH = 80;
+const HANGING_ROPE_STIFFNESS = 0.9;
 
 export class GameScene extends Phaser.Scene {
   private levelId: string = DEFAULT_LEVEL_ID;
@@ -180,6 +185,17 @@ export class GameScene extends Phaser.Scene {
       if (spec.isGuard) {
         img.setData("isGuard", true);
         this.guardRemaining += 1;
+      }
+      if (spec.isHanging) {
+        // Suspends the obstacle from a fixed point above its spawn position instead of letting it
+        // rest on the ground — see docs/specs/018-obstacle-structural-variety-market-tropical.md.
+        const constraint = this.matter.add.worldConstraint(
+          img.body as MatterJS.BodyType,
+          HANGING_ROPE_LENGTH,
+          HANGING_ROPE_STIFFNESS,
+          { pointA: { x: spec.x, y: spec.y - HANGING_ROPE_LENGTH } },
+        );
+        img.setData("hangConstraint", constraint);
       }
     }
   }
@@ -485,6 +501,14 @@ export class GameScene extends Phaser.Scene {
     }
     if (obstacle.getData("isGuard")) {
       this.guardRemaining -= 1;
+    }
+    const hangConstraint = obstacle.getData
+      ? (obstacle.getData("hangConstraint") as MatterJS.ConstraintType | undefined)
+      : undefined;
+    if (hangConstraint) {
+      // Matter does not prune a constraint when the body it references is removed from the world, so
+      // without this it would keep applying forces to the now-orphaned body every physics step.
+      this.matter.world.removeConstraint(hangConstraint);
     }
     this.sound.play(SOUND_KEYS.destroy, { volume: 0.5 });
     // The sprite itself is hidden immediately rather than faded — the shard burst below is meant to
