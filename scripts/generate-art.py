@@ -57,6 +57,19 @@ def linear_gradient(gid, light, mid, dark, x1=0, y1=0, x2=100, y2=100):
     )
 
 
+def crown(cx, base_y, width):
+    """A small gold crown, base centered at (cx, base_y), shared by both miniboss characters so they
+    read as a matched pair ("authority-figure variant", per the roadmap) despite differing bodies."""
+    half = width / 2
+    band = f'<rect x="{cx-half}" y="{base_y-6}" width="{width}" height="7" rx="1.5" fill="#e8c24a" stroke="#a8842a" stroke-width="1"/>'
+    points = f'<path d="M{cx-half},{base_y-6} L{cx-half*0.55},{base_y-16} L{cx-half*0.15},{base_y-7} L{cx},{base_y-18} L{cx+half*0.15},{base_y-7} L{cx+half*0.55},{base_y-16} L{cx+half},{base_y-6} Z" fill="#f4d56a" stroke="#a8842a" stroke-width="1" stroke-linejoin="round"/>'
+    gems = "".join(
+        f'<circle cx="{x}" cy="{base_y-4}" r="1.6" fill="#cf2a3f"/>'
+        for x in (cx - half * 0.55, cx, cx + half * 0.55)
+    )
+    return band + points + gems
+
+
 def dot_eyes(cx, cy, spread, eye_r, dy=0):
     """Two simple dot eyes with a tiny highlight, shared across all 4 characters."""
     parts = []
@@ -433,6 +446,55 @@ def make_mold():
     return svg(w, h, blob + "".join(spores) + fuzz, defs)
 
 
+def make_queen_aphid():
+    # A larger, crowned variant of make_aphid's exact shape/gradient approach -- "an authority-figure
+    # variant of the common aphid enemy" (roadmap), not an unrelated design.
+    w = h = 56
+    cx = cy = 28
+    r = 26
+    defs = radial_gradient("g", "#d8f0a0", "#8fc23a", "#4a6a1a")
+    body = f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#g)"/>'
+    antennae = (
+        f'<path d="M{cx-8},{cy-r*0.8} Q{cx-13},{cy-r*1.15} {cx-16},{cy-r*1.35}" stroke="#4a6a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+        f'<circle cx="{cx-16}" cy="{cy-r*1.35:.1f}" r="2.1" fill="#4a6a1a"/>'
+        f'<path d="M{cx+8},{cy-r*0.8} Q{cx+13},{cy-r*1.15} {cx+16},{cy-r*1.35}" stroke="#4a6a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+        f'<circle cx="{cx+16}" cy="{cy-r*1.35:.1f}" r="2.1" fill="#4a6a1a"/>'
+    )
+    blush = (
+        f'<ellipse cx="{cx-r*0.55:.1f}" cy="{cy+4}" rx="4" ry="2.6" fill="#e88a8a" opacity="0.4"/>'
+        f'<ellipse cx="{cx+r*0.55:.1f}" cy="{cy+4}" rx="4" ry="2.6" fill="#e88a8a" opacity="0.4"/>'
+    )
+    eyes = dot_eyes(cx, cy - h * 0.1, r * 0.35, r * 0.12, dy=-2)
+    highlight = f'<ellipse cx="{cx-9}" cy="{cy-11}" rx="7" ry="5" fill="#ffffff" opacity="0.3"/>'
+    crown_art = crown(cx, cy - r + 4, r * 0.85)
+    return svg(w, h, body + antennae + blush + eyes + highlight + crown_art, defs)
+
+
+def make_mold_king():
+    # A larger, crowned variant of make_mold's exact blob/spore approach -- "an authority-figure
+    # variant of the rot/mold enemy, same relationship Queen Aphid has to the common aphid" (roadmap).
+    w = h = 72
+    cx = cy = 36
+    defs = radial_gradient("g", "#a8bc7a", "#7a8c52", "#455024", cx=40, cy=35, r=75)
+    blob = (
+        f'<path d="M{cx-28},{cy-8} C{cx-31},{cy-23} {cx-13},{cy-32} {cx+3},{cy-28} '
+        f'C{cx+20},{cy-33} {cx+32},{cy-15} {cx+28},{cy+3} '
+        f'C{cx+32},{cy+18} {cx+18},{cy+32} {cx},{cy+29} '
+        f'C{cx-18},{cy+33} {cx-31},{cy+15} {cx-28},{cy-8} Z" fill="url(#g)"/>'
+    )
+    spores = []
+    spore_spots = [(-13, -10, 4.1), (8, -15, 3.1), (17, 3, 4.6), (-5, 13, 3.6), (-18, 8, 2.8), (5, -3, 2.6)]
+    for dx, dy, r in spore_spots:
+        spores.append(f'<circle cx="{cx+dx}" cy="{cy+dy}" r="{r}" fill="#2a3318" opacity="0.5"/>')
+    fuzz = "".join(
+        f'<circle cx="{cx + math.cos(i/16*2*math.pi) * 25:.1f}" cy="{cy + math.sin(i/16*2*math.pi) * 25:.1f}" '
+        f'r="1.1" fill="#c9d4a0" opacity="0.5"/>'
+        for i in range(16)
+    )
+    crown_art = crown(cx, cy - 27, 26)
+    return svg(w, h, blob + "".join(spores) + fuzz + crown_art, defs)
+
+
 # ---------------------------------------------------------------------------
 # Environment + slingshot
 # ---------------------------------------------------------------------------
@@ -538,6 +600,8 @@ def main():
         "char-snail.svg": make_snail(),
         "char-fruitfly.svg": make_fruitfly(),
         "char-mold.svg": make_mold(),
+        "char-queen-aphid.svg": make_queen_aphid(),
+        "char-mold-king.svg": make_mold_king(),
         "ground.svg": make_ground(1280, 70),
         "sky.svg": make_sky(1280, 720),
         "sling-post.svg": make_sling_post(18, 220),

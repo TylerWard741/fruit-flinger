@@ -1,7 +1,7 @@
 import type { FruitType } from "./types";
 import { ART_KEYS } from "../art";
 
-export type CharacterId = "aphid" | "locust" | "beetle" | "snail" | "fruitfly" | "mold";
+export type CharacterId = "aphid" | "locust" | "beetle" | "snail" | "fruitfly" | "mold" | "queenAphid" | "moldKing";
 export type DefeatTier = "soft" | "armored";
 
 export interface CharacterDef {
@@ -9,6 +9,10 @@ export interface CharacterDef {
   tier: DefeatTier;
   textureKey: string;
   radius: number;
+  // Undefined means 1 (today's existing one-hit-and-done behavior) — only set for a boss target that
+  // needs several qualifying hits, not a new system of its own. See
+  // docs/specs/017-chapter2-miniboss-mold-king.md.
+  hitsToDefeat?: number;
 }
 
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
@@ -21,9 +25,25 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   // Chapter 2's "armored" escalation — a visual-only variant of the same tier beetle/snail use (see
   // docs/specs/016-target-characters-market-tropical.md's Decision log for why not a new tier).
   mold: { id: "mold", tier: "armored", textureKey: ART_KEYS["char-mold"], radius: 28 },
+  // Chapter 1's finale boss — keeps aphid's own "soft" tier (any real hit counts) but needs several of
+  // them, rather than becoming individually harder to hit (see spec's Decision log for why not a
+  // unified "boss tier").
+  queenAphid: { id: "queenAphid", tier: "soft", textureKey: ART_KEYS["char-queen-aphid"], radius: 28, hitsToDefeat: 3 },
+  // Chapter 2's finale boss — keeps mold's own "armored" tier, so this fight is genuinely tougher than
+  // Queen Aphid's (armored-tier hits *and* 3 of them), not just a reskin of the same fight.
+  moldKing: { id: "moldKing", tier: "armored", textureKey: ART_KEYS["char-mold-king"], radius: 36, hitsToDefeat: 3 },
 };
 
-export const VALID_CHARACTER_IDS: readonly CharacterId[] = ["aphid", "locust", "beetle", "snail", "fruitfly", "mold"];
+export const VALID_CHARACTER_IDS: readonly CharacterId[] = [
+  "aphid",
+  "locust",
+  "beetle",
+  "snail",
+  "fruitfly",
+  "mold",
+  "queenAphid",
+  "moldKing",
+];
 
 export interface TierDef {
   id: DefeatTier;

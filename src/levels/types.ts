@@ -19,6 +19,10 @@ export interface ObstacleSpec {
   materialId: MaterialId;
   shape: ShapeId;
   isTarget: boolean;
+  // Undefined/false means an ordinary obstacle. True means a level's isBoss target ignores all hits
+  // until every isGuard obstacle in the level is destroyed — see
+  // docs/specs/017-chapter2-miniboss-mold-king.md.
+  isGuard?: boolean;
 }
 
 /**
@@ -38,6 +42,9 @@ export interface TargetSpec {
   x: number;
   y: number;
   characterId: CharacterId;
+  // True marks this target as the level's phase-gated, multi-hit boss — see
+  // docs/specs/017-chapter2-miniboss-mold-king.md.
+  isBoss?: boolean;
 }
 
 /** [threeStarMaxFruit, twoStarMaxFruit] — see levels/stars.ts for how these are used/defaulted. */
@@ -84,7 +91,8 @@ function isObstacleSpec(value: unknown): value is ObstacleSpec {
     VALID_MATERIAL_IDS.includes(o.materialId as MaterialId) &&
     typeof o.shape === "string" &&
     VALID_SHAPE_IDS.includes(o.shape as ShapeId) &&
-    typeof o.isTarget === "boolean"
+    typeof o.isTarget === "boolean" &&
+    (o.isGuard === undefined || typeof o.isGuard === "boolean")
   );
 }
 
@@ -108,7 +116,8 @@ function isTargetSpec(value: unknown): value is TargetSpec {
     typeof t.x === "number" &&
     typeof t.y === "number" &&
     typeof t.characterId === "string" &&
-    VALID_CHARACTER_IDS.includes(t.characterId as CharacterId)
+    VALID_CHARACTER_IDS.includes(t.characterId as CharacterId) &&
+    (t.isBoss === undefined || typeof t.isBoss === "boolean")
   );
 }
 

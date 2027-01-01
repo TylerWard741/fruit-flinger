@@ -3,13 +3,25 @@
   "obstacles": [
     { "x": 850, "y": 618, "materialId": "wood", "shape": "crate", "isTarget": false },
     { "x": 1080, "y": 618, "materialId": "stone", "shape": "crate", "isTarget": false },
-    { "x": 1080, "y": 554, "materialId": "stone", "shape": "crate", "isTarget": false }
+    { "x": 1080, "y": 554, "materialId": "stone", "shape": "crate", "isTarget": false },
+    { "x": 1230, "y": 618, "materialId": "stone", "shape": "crate", "isTarget": false, "isGuard": true },
+    { "x": 1230, "y": 554, "materialId": "stone", "shape": "crate", "isTarget": false, "isGuard": true }
   ],
   "targets": [
     { "x": 750, "y": 628, "characterId": "locust" },
-    { "x": 930, "y": 630, "characterId": "aphid" },
-    { "x": 1160, "y": 624, "characterId": "beetle" },
-    { "x": 1230, "y": 626, "characterId": "snail" }
+    { "x": 930, "y": 630, "characterId": "beetle" },
+    { "x": 1160, "y": 624, "characterId": "snail" },
+    { "x": 1230, "y": 490, "characterId": "queenAphid", "isBoss": true }
   ],
-  "fruitSequence": ["lemon", "strawberry", "watermelon", "orange", "watermelon", "blueberry", "watermelon"]
+  "fruitSequence": [
+    "lemon",
+    "strawberry",
+    "watermelon",
+    "orange",
+    "watermelon",
+    "blueberry",
+    "watermelon",
+    "watermelon",
+    "watermelon"
+  ]
 }

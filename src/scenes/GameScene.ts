@@ -39,6 +39,10 @@ const IMPACT_SOUND_SPEED_THRESHOLD = 3;
 // physics step (multiple contact points, or the fruit touching two things at once) — this collapses
 // those into one sound instead of an overlapping flood, without suppressing genuinely separate hits.
 const IMPACT_SOUND_COOLDOWN_MS = 80;
+// Same reasoning as IMPACT_SOUND_COOLDOWN_MS, applied to boss hit-counting: without this, one hard
+// hit producing multiple same-step collision events would decrement a boss's hitsRemaining more than
+// once per real impact.
+const BOSS_HIT_COOLDOWN_MS = 100;
 
 export class GameScene extends Phaser.Scene {
   private levelId: string = DEFAULT_LEVEL_ID;
@@ -47,6 +51,7 @@ export class GameScene extends Phaser.Scene {
   private fruitIndex = 0;
   private fruitsLeft = 0;
   private targetsRemaining = 0;
+  private guardRemaining = 0;
   private activeFruit: MatterImage | null = null;
   private activeFruitRadius = 0;
   private inFlightFruits: MatterImage[] = [];
@@ -87,6 +92,7 @@ export class GameScene extends Phaser.Scene {
     this.fruitIndex = 0;
     this.fruitsLeft = this.levelData.fruitSequence.length;
     this.targetsRemaining = 0;
+    this.guardRemaining = 0;
     this.activeFruit = null;
     this.activeFruitRadius = 0;
     this.inFlightFruits = [];
@@ -171,6 +177,10 @@ export class GameScene extends Phaser.Scene {
       if (spec.isTarget) {
         this.targetsRemaining += 1;
       }
+      if (spec.isGuard) {
+        img.setData("isGuard", true);
+        this.guardRemaining += 1;
+      }
     }
   }
 
@@ -187,6 +197,10 @@ export class GameScene extends Phaser.Scene {
       img.setDisplaySize(character.radius * 2, character.radius * 2);
       img.setData("characterId", spec.characterId);
       img.setData("isTarget", true);
+      if (spec.isBoss) {
+        img.setData("isBoss", true);
+        img.setData("hitsRemaining", character.hitsToDefeat ?? 1);
+      }
       this.targetsRemaining += 1;
     }
   }
@@ -410,10 +424,19 @@ export class GameScene extends Phaser.Scene {
             this.destroyEntity(target);
           }
         } else if (characterId) {
+          const isBoss = target.getData ? !!target.getData("isBoss") : false;
+          // A boss ignores hits entirely while its level's guard structure still stands — see
+          // docs/specs/017-chapter2-miniboss-mold-king.md.
+          if (isBoss && this.guardRemaining > 0) continue;
+
           const tier = CHARACTERS[characterId].tier;
           const effectiveness = fruitType ? getCharacterEffectiveness(fruitType, tier) : 1.0;
           if (speed * effectiveness > DEFEAT_TIERS[tier].destroySpeedThreshold) {
-            this.destroyEntity(target);
+            if (isBoss) {
+              this.registerBossHit(target);
+            } else {
+              this.destroyEntity(target);
+            }
           }
         }
       }
@@ -460,6 +483,9 @@ export class GameScene extends Phaser.Scene {
     if (obstacle.getData("isTarget")) {
       this.targetsRemaining -= 1;
     }
+    if (obstacle.getData("isGuard")) {
+      this.guardRemaining -= 1;
+    }
     this.sound.play(SOUND_KEYS.destroy, { volume: 0.5 });
     // The sprite itself is hidden immediately rather than faded — the shard burst below is meant to
     // read as "it broke into pieces", which a simultaneous shrink/fade of the original sprite would
@@ -473,6 +499,32 @@ export class GameScene extends Phaser.Scene {
       recordLevelResult(this.levelId, stars);
       this.showBanner(`Level complete! ${formatStars(stars)}\nTap to continue`, true);
     }
+  }
+
+  // A qualifying hit against an exposed boss: either it's the final hit (defeats it, same as any
+  // regular target) or it counted but the boss survives — visible feedback (a brief scale-pulse) and
+  // an audible one (the existing impact sound already played earlier in onCollisionStart) confirm it
+  // registered without implying defeat.
+  private registerBossHit(boss: MatterImage): void {
+    if (!boss.active) return;
+    const lastHitAt = (boss.getData("lastHitAt") as number | undefined) ?? 0;
+    if (this.time.now - lastHitAt < BOSS_HIT_COOLDOWN_MS) return;
+    boss.setData("lastHitAt", this.time.now);
+
+    const hitsRemaining = (boss.getData("hitsRemaining") as number) - 1;
+    if (hitsRemaining <= 0) {
+      this.destroyEntity(boss);
+      return;
+    }
+    boss.setData("hitsRemaining", hitsRemaining);
+    this.tweens.add({
+      targets: boss,
+      scaleX: boss.scaleX * 0.85,
+      scaleY: boss.scaleY * 0.85,
+      duration: 90,
+      yoyo: true,
+      ease: "Quad.easeOut",
+    });
   }
 
   private updateHud(): void {
