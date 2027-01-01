@@ -1,4 +1,9 @@
-export type AbilityId = "segmentSplit" | "clusterBurst";
+// segmentSplit/clusterBurst spawn multiple pieces from one fruit; spikePierce (arm now, stick on the
+// next qualifying hit) and bounceBoost (instant velocity/restitution boost) don't -- kept as a
+// separate PieceAbilityId so the piece tables below aren't forced to cover IDs that don't use them.
+// See docs/specs/019-fruit-special-abilities-spike-pierce-banana.md.
+export type PieceAbilityId = "segmentSplit" | "clusterBurst";
+export type AbilityId = PieceAbilityId | "spikePierce" | "bounceBoost";
 
 export interface SplitPiece {
   angleOffset: number;
@@ -20,18 +25,18 @@ const CLUSTER_BURST_PIECES: SplitPiece[] = Array.from({ length: 5 }, (_, i) => (
   speedFactor: 0.5,
 }));
 
-const ABILITY_PIECES: Record<AbilityId, SplitPiece[]> = {
+const ABILITY_PIECES: Record<PieceAbilityId, SplitPiece[]> = {
   segmentSplit: SEGMENT_SPLIT_PIECES,
   clusterBurst: CLUSTER_BURST_PIECES,
 };
 
 // Physics radius of each ability's spawned pieces (display size matches via setDisplaySize, since
 // pieces reuse the parent fruit's existing texture rather than needing new art).
-export const ABILITY_PIECE_RADIUS: Record<AbilityId, number> = {
+export const ABILITY_PIECE_RADIUS: Record<PieceAbilityId, number> = {
   segmentSplit: 12,
   clusterBurst: 6,
 };
 
-export function getAbilityPieces(ability: AbilityId): SplitPiece[] {
+export function getAbilityPieces(ability: PieceAbilityId): SplitPiece[] {
   return ABILITY_PIECES[ability];
 }
