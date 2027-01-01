@@ -14,19 +14,25 @@ const GRAVITY_PER_STEP = 0.2778;
 const MAX_STEPS = 90;
 const GROUND_Y = WORLD_HEIGHT - GROUND_HEIGHT;
 
-// Deliberately ignores frictionAir (vx is treated as constant) — see the spec's Decision log for why
-// that's an acceptable approximation for a visual-only preview.
+// Matter's real per-step update multiplies the *previous* step's velocity by (1 - frictionAir) for
+// both axes, then adds the (undamped, freshly-computed) gravity term to vy -- see
+// docs/specs/021-trajectory-preview-accuracy-fix.md. Each fruit's frictionAir (src/config.ts) varies
+// 7.5x across the roster, and the missing damping used to compound every step the fruit was airborne,
+// so long/hard shots visibly diverged from this preview while short/weak ones didn't.
 export function simulateTrajectory(
   startX: number,
   startY: number,
   vx: number,
   vy: number,
+  frictionAir: number,
   fruitRadius = 0,
 ): TrajectoryPoint[] {
   const points: TrajectoryPoint[] = [];
   let x = startX;
   let y = startY;
+  let velX = vx;
   let velY = vy;
+  const frictionFactor = 1 - frictionAir;
   // A circular body's center rests one radius above the ground surface, not on it — without this
   // the arc would visibly overshoot past where the fruit actually comes to rest (by a whole
   // radius' worth of pixels, ~8-30px depending on the fruit).
@@ -35,8 +41,9 @@ export function simulateTrajectory(
   for (let i = 0; i < MAX_STEPS; i++) {
     points.push({ x, y });
     if (x > WORLD_WIDTH || y > restY) break;
-    velY += GRAVITY_PER_STEP;
-    x += vx;
+    velX *= frictionFactor;
+    velY = velY * frictionFactor + GRAVITY_PER_STEP;
+    x += velX;
     y += velY;
   }
 

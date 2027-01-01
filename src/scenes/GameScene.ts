@@ -59,6 +59,7 @@ export class GameScene extends Phaser.Scene {
   private guardRemaining = 0;
   private activeFruit: MatterImage | null = null;
   private activeFruitRadius = 0;
+  private activeFruitFrictionAir = 0;
   private inFlightFruits: MatterImage[] = [];
   private inFlightFruitType: FruitType | null = null;
   private abilityUsedThisFlight = false;
@@ -100,6 +101,7 @@ export class GameScene extends Phaser.Scene {
     this.guardRemaining = 0;
     this.activeFruit = null;
     this.activeFruitRadius = 0;
+    this.activeFruitFrictionAir = 0;
     this.inFlightFruits = [];
     this.inFlightFruitType = null;
     this.abilityUsedThisFlight = false;
@@ -240,6 +242,7 @@ export class GameScene extends Phaser.Scene {
     fruit.setDepth(10);
     this.activeFruit = fruit;
     this.activeFruitRadius = config.radius;
+    this.activeFruitFrictionAir = config.frictionAir;
     this.drawBands(SLING_ANCHOR.x, SLING_ANCHOR.y);
   }
 
@@ -380,7 +383,7 @@ export class GameScene extends Phaser.Scene {
     const { vx, vy, pullDist } = this.computeLaunchVelocity(fruit);
     if (pullDist < 10) return;
 
-    const points = simulateTrajectory(fruit.x, fruit.y, vx, vy, this.activeFruitRadius);
+    const points = simulateTrajectory(fruit.x, fruit.y, vx, vy, this.activeFruitFrictionAir, this.activeFruitRadius);
     this.trajectoryGraphics.fillStyle(0xffffff, 0.85);
     for (let i = 0; i < points.length; i += 3) {
       this.trajectoryGraphics.fillCircle(points[i].x, points[i].y, 4);
