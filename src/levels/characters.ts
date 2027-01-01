@@ -1,7 +1,7 @@
 import type { FruitType } from "./types";
 import { ART_KEYS } from "../art";
 
-export type CharacterId = "aphid" | "locust" | "beetle" | "snail";
+export type CharacterId = "aphid" | "locust" | "beetle" | "snail" | "fruitfly" | "mold";
 export type DefeatTier = "soft" | "armored";
 
 export interface CharacterDef {
@@ -16,9 +16,14 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   locust: { id: "locust", tier: "soft", textureKey: ART_KEYS["char-locust"], radius: 22 },
   beetle: { id: "beetle", tier: "armored", textureKey: ART_KEYS["char-beetle"], radius: 26 },
   snail: { id: "snail", tier: "armored", textureKey: ART_KEYS["char-snail"], radius: 24 },
+  // Chapter 2's "soft" bug, mirroring aphid/locust.
+  fruitfly: { id: "fruitfly", tier: "soft", textureKey: ART_KEYS["char-fruitfly"], radius: 16 },
+  // Chapter 2's "armored" escalation — a visual-only variant of the same tier beetle/snail use (see
+  // docs/specs/016-target-characters-market-tropical.md's Decision log for why not a new tier).
+  mold: { id: "mold", tier: "armored", textureKey: ART_KEYS["char-mold"], radius: 28 },
 };
 
-export const VALID_CHARACTER_IDS: readonly CharacterId[] = ["aphid", "locust", "beetle", "snail"];
+export const VALID_CHARACTER_IDS: readonly CharacterId[] = ["aphid", "locust", "beetle", "snail", "fruitfly", "mold"];
 
 export interface TierDef {
   id: DefeatTier;

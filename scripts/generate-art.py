@@ -267,6 +267,47 @@ def make_snail():
     return svg(w, h, body + "".join(rings) + stalks, defs)
 
 
+def make_fruitfly():
+    w = h = 32
+    cx = cy = 16
+    defs = radial_gradient("g", "#8a7a6a", "#5c4a3a", "#3a2e22")
+    body = f'<ellipse cx="{cx}" cy="{cy}" rx="7" ry="9" fill="url(#g)"/>'
+    wings = (
+        f'<ellipse cx="{cx-9}" cy="{cy-3}" rx="7" ry="4" fill="#eef2f6" opacity="0.4" transform="rotate(-20 {cx-9} {cy-3})"/>'
+        f'<ellipse cx="{cx+9}" cy="{cy-3}" rx="7" ry="4" fill="#eef2f6" opacity="0.4" transform="rotate(20 {cx+9} {cy-3})"/>'
+    )
+    antennae = (
+        f'<path d="M{cx-3},{cy-8} Q{cx-6},{cy-13} {cx-7},{cy-15}" stroke="#3a2e22" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
+        f'<path d="M{cx+3},{cy-8} Q{cx+6},{cy-13} {cx+7},{cy-15}" stroke="#3a2e22" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
+    )
+    eyes = dot_eyes(cx, cy - 4, 7 * 0.45, 7 * 0.28)
+    return svg(w, h, wings + body + antennae + eyes, defs)
+
+
+def make_mold():
+    w = h = 56
+    cx = cy = 28
+    defs = radial_gradient("g", "#8a9a6a", "#6b7a4a", "#3a4424", cx=40, cy=35, r=75)
+    # An irregular blob outline (not a circle) -- reads as spoilage/growth rather than a creature,
+    # deliberately given no face, unlike every other target character (see this story's spec).
+    blob = (
+        f'<path d="M{cx-22},{cy-6} C{cx-24},{cy-18} {cx-10},{cy-25} {cx+2},{cy-22} '
+        f'C{cx+16},{cy-26} {cx+25},{cy-12} {cx+22},{cy+2} '
+        f'C{cx+25},{cy+14} {cx+14},{cy+25} {cx},{cy+23} '
+        f'C{cx-14},{cy+26} {cx-24},{cy+12} {cx-22},{cy-6} Z" fill="url(#g)"/>'
+    )
+    spores = []
+    spore_spots = [(-10, -8, 3.2), (6, -12, 2.4), (13, 2, 3.6), (-4, 10, 2.8), (-14, 6, 2.2), (4, -2, 2.0)]
+    for dx, dy, r in spore_spots:
+        spores.append(f'<circle cx="{cx+dx}" cy="{cy+dy}" r="{r}" fill="#2a3318" opacity="0.5"/>')
+    fuzz = "".join(
+        f'<circle cx="{cx + math.cos(i/14*2*math.pi) * 20:.1f}" cy="{cy + math.sin(i/14*2*math.pi) * 20:.1f}" '
+        f'r="0.9" fill="#c9d4a0" opacity="0.5"/>'
+        for i in range(14)
+    )
+    return svg(w, h, blob + "".join(spores) + fuzz, defs)
+
+
 # ---------------------------------------------------------------------------
 # Environment + slingshot
 # ---------------------------------------------------------------------------
@@ -360,6 +401,8 @@ def main():
         "char-locust.svg": make_locust(),
         "char-beetle.svg": make_beetle(),
         "char-snail.svg": make_snail(),
+        "char-fruitfly.svg": make_fruitfly(),
+        "char-mold.svg": make_mold(),
         "ground.svg": make_ground(1280, 70),
         "sky.svg": make_sky(1280, 720),
         "sling-post.svg": make_sling_post(18, 220),
