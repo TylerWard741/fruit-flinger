@@ -14,6 +14,7 @@ import type { FruitType, LevelData } from "../levels/types";
 import { MATERIALS, getEffectiveness, textureKeyFor, type MaterialId } from "../levels/materials";
 import { CHARACTERS, DEFEAT_TIERS, getCharacterEffectiveness, type CharacterId } from "../levels/characters";
 import { ABILITY_PIECE_RADIUS, getAbilityPieces } from "../abilities";
+import { simulateTrajectory } from "../trajectory";
 import { DEFAULT_CHAPTER_ID } from "../levels/chapters";
 import { computeStars, formatStars } from "../levels/stars";
 import { recordLevelResult } from "../progress";
@@ -40,6 +41,7 @@ export class GameScene extends Phaser.Scene {
   private nextSpawnAt = 0;
   private bandBack!: Phaser.GameObjects.Graphics;
   private bandFront!: Phaser.GameObjects.Graphics;
+  private trajectoryGraphics!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Text;
   private banner!: Phaser.GameObjects.Text;
   private gameOver = false;
@@ -89,6 +91,7 @@ export class GameScene extends Phaser.Scene {
 
     this.bandBack = this.add.graphics().setDepth(4);
     this.bandFront = this.add.graphics().setDepth(16);
+    this.trajectoryGraphics = this.add.graphics().setDepth(3);
 
     this.buildObstacles();
     this.buildTargets();
@@ -247,6 +250,31 @@ export class GameScene extends Phaser.Scene {
     return MAX_PULL_DISTANCE * (this.scale.displayScale.x || 1);
   }
 
+  // Shared by the real launch (onPointerUp) and the drag-time preview (drawTrajectoryPreview), so
+  // the preview can never drift from what a release would actually do. pullDist < 10 means "too
+  // small a pull to count as a real shot" (matches onPointerUp's existing snap-back threshold).
+  private computeLaunchVelocity(fruit: MatterImage): { vx: number; vy: number; pullDist: number } {
+    const pullX = SLING_ANCHOR.x - fruit.x;
+    const pullY = SLING_ANCHOR.y - fruit.y;
+    const pullDist = Math.hypot(pullX, pullY);
+    if (pullDist < 10) return { vx: 0, vy: 0, pullDist };
+
+    const power = (pullDist / this.maxPullWorld()) * LAUNCH_POWER;
+    return { vx: (pullX / pullDist) * power, vy: (pullY / pullDist) * power, pullDist };
+  }
+
+  private drawTrajectoryPreview(fruit: MatterImage): void {
+    this.trajectoryGraphics.clear();
+    const { vx, vy, pullDist } = this.computeLaunchVelocity(fruit);
+    if (pullDist < 10) return;
+
+    const points = simulateTrajectory(fruit.x, fruit.y, vx, vy, this.activeFruitRadius);
+    this.trajectoryGraphics.fillStyle(0xffffff, 0.85);
+    for (let i = 0; i < points.length; i += 3) {
+      this.trajectoryGraphics.fillCircle(points[i].x, points[i].y, 4);
+    }
+  }
+
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
     if (!this.isDragging || !this.activeFruit) return;
 
@@ -259,6 +287,7 @@ export class GameScene extends Phaser.Scene {
 
     this.activeFruit.setPosition(x, y);
     this.drawBands(x, y);
+    this.drawTrajectoryPreview(this.activeFruit);
   }
 
   private onPointerUp(): void {
@@ -274,19 +303,17 @@ export class GameScene extends Phaser.Scene {
     this.isDragging = false;
 
     const fruit = this.activeFruit;
-    const pullX = SLING_ANCHOR.x - fruit.x;
-    const pullY = SLING_ANCHOR.y - fruit.y;
-    const pullDist = Math.hypot(pullX, pullY);
+    const { vx, vy, pullDist } = this.computeLaunchVelocity(fruit);
 
     if (pullDist < 10) {
       fruit.setPosition(SLING_ANCHOR.x, SLING_ANCHOR.y);
       this.drawBands(SLING_ANCHOR.x, SLING_ANCHOR.y);
+      this.trajectoryGraphics.clear();
       return;
     }
 
-    const power = (pullDist / this.maxPullWorld()) * LAUNCH_POWER;
     fruit.setStatic(false);
-    fruit.setVelocity((pullX / pullDist) * power, (pullY / pullDist) * power);
+    fruit.setVelocity(vx, vy);
     fruit.setAngularVelocity(0.15);
     // Above the sling posts/bands (depth 15/16) so it's never briefly hidden behind the
     // front post right as it leaves the pouch — those depths only make sense while loaded.
@@ -294,6 +321,7 @@ export class GameScene extends Phaser.Scene {
 
     this.launchedAt = this.time.now;
     this.clearBands();
+    this.trajectoryGraphics.clear();
     this.inFlightFruits = [fruit];
     this.inFlightFruitType = fruit.getData("fruitType") as FruitType;
     this.abilityUsedThisFlight = false;
