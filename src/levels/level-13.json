@@ -1,0 +1,11 @@
+{
+  "id": "level-13",
+  "structures": [
+    { "type": "shelf", "x": 950, "groundY": 618, "materialId": "stone" }
+  ],
+  "targets": [
+    { "x": 750, "y": 630, "characterId": "fruitfly" },
+    { "x": 1180, "y": 624, "characterId": "mold" }
+  ],
+  "fruitSequence": ["strawberry", "orange", "watermelon", "watermelon"]
+}

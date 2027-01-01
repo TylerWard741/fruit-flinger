@@ -1,0 +1,13 @@
+{
+  "id": "level-09",
+  "obstacles": [
+    { "x": 1080, "y": 618, "materialId": "stone", "shape": "crate", "isTarget": false },
+    { "x": 1080, "y": 554, "materialId": "stone", "shape": "crate", "isTarget": false }
+  ],
+  "targets": [
+    { "x": 900, "y": 630, "characterId": "aphid" },
+    { "x": 1170, "y": 624, "characterId": "beetle" },
+    { "x": 1230, "y": 626, "characterId": "snail" }
+  ],
+  "fruitSequence": ["strawberry", "watermelon", "watermelon", "orange", "watermelon"]
+}

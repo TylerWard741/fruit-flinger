@@ -1,0 +1,12 @@
+{
+  "id": "level-15",
+  "structures": [
+    { "type": "tower", "x": 780, "groundY": 618, "materialId": "metal" },
+    { "type": "hangingBasket", "x": 1050, "groundY": 618, "materialId": "terracotta" }
+  ],
+  "targets": [
+    { "x": 900, "y": 630, "characterId": "fruitfly" },
+    { "x": 1220, "y": 624, "characterId": "mold" }
+  ],
+  "fruitSequence": ["watermelon", "orange", "blueberry", "pineapple", "kiwi", "coconut"]
+}

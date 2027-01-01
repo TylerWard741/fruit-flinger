@@ -1,0 +1,12 @@
+{
+  "id": "level-14",
+  "structures": [
+    { "type": "bridge", "x": 850, "groundY": 618, "materialId": "basket" },
+    { "type": "seesaw", "x": 1050, "groundY": 618, "materialId": "glass" }
+  ],
+  "targets": [
+    { "x": 730, "y": 630, "characterId": "fruitfly" },
+    { "x": 1220, "y": 624, "characterId": "mold" }
+  ],
+  "fruitSequence": ["orange", "blueberry", "coconut", "watermelon", "banana"]
+}
