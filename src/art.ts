@@ -28,6 +28,8 @@ export const ART_KEYS = {
   "char-locust": "art-char-locust",
   "char-beetle": "art-char-beetle",
   "char-snail": "art-char-snail",
+  "char-fruitfly": "art-char-fruitfly",
+  "char-mold": "art-char-mold",
   ground: "art-ground",
   sky: "art-sky",
   slingPost: "art-sling-post",
@@ -77,6 +79,8 @@ export function loadArt(scene: Phaser.Scene): void {
   small("char-locust", "char-locust.svg", 44, 44);
   small("char-beetle", "char-beetle.svg", 52, 52);
   small("char-snail", "char-snail.svg", 48, 48);
+  small("char-fruitfly", "char-fruitfly.svg", 32, 32);
+  small("char-mold", "char-mold.svg", 56, 56);
 
   small("slingPost", "sling-post.svg", 18, 220);
   small("shard", "shard.svg", 24, 24);
@@ -119,4 +123,6 @@ export const CHARACTER_SHARD_COLOR: Record<CharacterId, number> = {
   locust: 0x6b8e3f,
   beetle: 0x2b2318,
   snail: 0x8a6a3d,
+  fruitfly: 0x5c4a3a,
+  mold: 0x6b7a4a,
 };
