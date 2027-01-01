@@ -1,0 +1,14 @@
+{
+  "id": "level-12",
+  "structures": [
+    { "type": "hangingBasket", "x": 950, "groundY": 618, "materialId": "glass" }
+  ],
+  "obstacles": [
+    { "x": 1050, "y": 618, "materialId": "terracotta", "shape": "crate", "isTarget": true }
+  ],
+  "targets": [
+    { "x": 800, "y": 630, "characterId": "fruitfly" },
+    { "x": 1150, "y": 630, "characterId": "locust" }
+  ],
+  "fruitSequence": ["lemon", "strawberry", "pineapple", "orange", "watermelon"]
+}

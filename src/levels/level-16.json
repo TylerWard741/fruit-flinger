@@ -1,0 +1,27 @@
+{
+  "id": "level-16",
+  "obstacles": [
+    { "x": 850, "y": 618, "materialId": "wood", "shape": "crate", "isTarget": false },
+    { "x": 1080, "y": 618, "materialId": "metal", "shape": "crate", "isTarget": false },
+    { "x": 1080, "y": 554, "materialId": "metal", "shape": "crate", "isTarget": false },
+    { "x": 1230, "y": 618, "materialId": "metal", "shape": "crate", "isTarget": false, "isGuard": true },
+    { "x": 1230, "y": 554, "materialId": "metal", "shape": "crate", "isTarget": false, "isGuard": true }
+  ],
+  "targets": [
+    { "x": 750, "y": 628, "characterId": "fruitfly" },
+    { "x": 930, "y": 624, "characterId": "mold" },
+    { "x": 1160, "y": 624, "characterId": "mold" },
+    { "x": 1230, "y": 490, "characterId": "moldKing", "isBoss": true }
+  ],
+  "fruitSequence": [
+    "strawberry",
+    "orange",
+    "watermelon",
+    "pineapple",
+    "watermelon",
+    "blueberry",
+    "watermelon",
+    "watermelon",
+    "watermelon"
+  ]
+}

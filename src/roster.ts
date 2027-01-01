@@ -8,21 +8,19 @@ import { isLevelCompleted } from "./progress";
 // Matches the roadmap's stated Chapter 1 pacing: starters from level 1, Watermelon at level 2,
 // Orange at the chapter's midpoint, Blueberry a level or two after.
 //
-// Banana/Pineapple/Coconut/Kiwi (Story #36) all gate on "level-10" (Chapter 1's finale) rather than
-// individual Chapter 2 level ids, since Chapter 2 has no real levels yet (Story #41's job). This
-// unlocks all 4 together rather than progressively across Chapter 2 — a known simplification to
-// revisit once Story #41 lands real Chapter 2 level ids (see docs/specs/015-fruit-roster-market-
-// tropical.md's Decision log).
+// Banana/Pineapple/Coconut/Kiwi (Story #36) each gate on the real Chapter 2 level (Story #41) that
+// first uses them in its own fruitSequence, spreading them out progressively the same way Chapter 1
+// spreads watermelon/orange/blueberry, rather than bunching all 4 together.
 const FRUIT_UNLOCK_GATE: Record<FruitType, string | null> = {
   lemon: null,
   strawberry: null,
   watermelon: "level-02",
   orange: "level-05",
   blueberry: "level-07",
-  banana: "level-10",
-  pineapple: "level-10",
-  coconut: "level-10",
-  kiwi: "level-10",
+  banana: "level-11",
+  pineapple: "level-12",
+  coconut: "level-14",
+  kiwi: "level-15",
 };
 
 const ROSTER_ORDER: readonly FruitType[] = [
