@@ -1,0 +1,10 @@
+{
+  "id": "level-07",
+  "targets": [
+    { "x": 860, "y": 630, "characterId": "aphid" },
+    { "x": 960, "y": 628, "characterId": "locust" },
+    { "x": 1060, "y": 630, "characterId": "aphid" },
+    { "x": 1180, "y": 624, "characterId": "beetle" }
+  ],
+  "fruitSequence": ["strawberry", "lemon", "blueberry", "watermelon"]
+}

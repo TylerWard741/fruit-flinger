@@ -2,6 +2,7 @@ import "./style.css";
 import Phaser from "phaser";
 import { WORLD_WIDTH, WORLD_HEIGHT } from "./config";
 import { GameScene } from "./scenes/GameScene";
+import { LevelSelectScene } from "./scenes/LevelSelectScene";
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -20,5 +21,5 @@ new Phaser.Game({
       debug: false,
     },
   },
-  scene: [GameScene],
+  scene: [LevelSelectScene, GameScene],
 });

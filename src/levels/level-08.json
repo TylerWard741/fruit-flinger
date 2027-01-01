@@ -1,0 +1,8 @@
+{
+  "id": "level-08",
+  "structures": [
+    { "type": "seesaw", "x": 950, "groundY": 618, "materialId": "terracotta" },
+    { "type": "pyramid", "x": 1180, "groundY": 618, "materialId": "wood" }
+  ],
+  "fruitSequence": ["lemon", "strawberry", "orange", "watermelon"]
+}
