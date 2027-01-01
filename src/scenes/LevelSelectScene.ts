@@ -33,6 +33,15 @@ export class LevelSelectScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    this.add
+      .text(24, 24, "< Chapters", {
+        fontFamily: "sans-serif",
+        fontSize: "20px",
+        color: "#102030",
+      })
+      .setInteractive({ useHandCursor: true })
+      .on("pointerdown", () => this.scene.start("chapterSelect"));
+
     // A single row sized for a handful of levels would overflow WORLD_WIDTH once a chapter grows
     // past ~7 tiles, pushing later levels off-screen — wrap into a grid instead, capped at
     // maxPerRow per row, so the layout scales with however many levels the chapter ends up with.

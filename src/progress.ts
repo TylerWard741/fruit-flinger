@@ -1,3 +1,5 @@
+import type { ChapterDef } from "./levels/chapters";
+
 const STORAGE_KEY = "fruit-flinger.levelStars";
 
 function readLevelStars(): Record<string, number> {
@@ -46,4 +48,19 @@ export function isLevelUnlocked(levelIds: readonly string[], levelId: string): b
   const index = levelIds.indexOf(levelId);
   if (index <= 0) return true;
   return isLevelCompleted(levelIds[index - 1]);
+}
+
+// The first chapter is always unlocked; every later one unlocks once the *previous* chapter's last
+// level has earned at least 1 star — the same "predecessor needs ≥1 star" rule isLevelUnlocked uses
+// within a chapter, extended one level further (a chapter's last level is already its narrative
+// close, e.g. Chapter 1's Queen Aphid finale). See docs/specs/013-chapter-navigation-unlock-gating.md.
+export function isChapterUnlocked(chapters: readonly ChapterDef[], chapterId: string): boolean {
+  const index = chapters.findIndex((c) => c.id === chapterId);
+  if (index <= 0) return true;
+  const previousLevelIds = chapters[index - 1].levelIds;
+  const lastLevelId = previousLevelIds[previousLevelIds.length - 1];
+  // A previous chapter with no levels yet can't gate anything — treat the next one as unlocked
+  // rather than permanently soft-locking it behind a chapter that has nothing to complete.
+  if (!lastLevelId) return true;
+  return isLevelCompleted(lastLevelId);
 }
