@@ -59,6 +59,7 @@ export class GameScene extends Phaser.Scene {
   private guardRemaining = 0;
   private activeFruit: MatterImage | null = null;
   private activeFruitRadius = 0;
+  private activeFruitFrictionAir = 0;
   private inFlightFruits: MatterImage[] = [];
   private inFlightFruitType: FruitType | null = null;
   private abilityUsedThisFlight = false;
@@ -100,6 +101,7 @@ export class GameScene extends Phaser.Scene {
     this.guardRemaining = 0;
     this.activeFruit = null;
     this.activeFruitRadius = 0;
+    this.activeFruitFrictionAir = 0;
     this.inFlightFruits = [];
     this.inFlightFruitType = null;
     this.abilityUsedThisFlight = false;
@@ -210,6 +212,10 @@ export class GameScene extends Phaser.Scene {
         circleRadius: character.radius,
       }) as MatterImage;
       img.setCircle(character.radius);
+      // setCircle() replaces the Matter body entirely, silently resetting friction/restitution to
+      // Matter's own library defaults — same bug as buildObstacles()'s setRectangle() above. Re-apply.
+      img.setFriction(0.6, 0.01);
+      img.setBounce(0.05);
       img.setDisplaySize(character.radius * 2, character.radius * 2);
       img.setData("characterId", spec.characterId);
       img.setData("isTarget", true);
@@ -234,12 +240,22 @@ export class GameScene extends Phaser.Scene {
       circleRadius: config.radius,
     }) as MatterImage;
     fruit.setCircle(config.radius);
+    // setCircle() replaces the Matter body entirely, silently resetting friction/frictionAir/
+    // restitution/density to Matter's own library defaults (frictionAir 0.01 for every fruit
+    // regardless of its configured value) — same bug as buildObstacles()'s setRectangle() above,
+    // but never patched here. This is why the trajectory preview (which uses each fruit's real
+    // configured frictionAir) could diverge from actual flight: the real body was never using that
+    // value. Re-apply explicitly.
+    fruit.setFriction(config.friction, config.frictionAir);
+    fruit.setBounce(config.restitution);
+    fruit.setDensity(config.density);
     fruit.setDisplaySize(config.radius * 2, config.radius * 2);
     fruit.setData("fruitType", fruitType);
     fruit.setStatic(true);
     fruit.setDepth(10);
     this.activeFruit = fruit;
     this.activeFruitRadius = config.radius;
+    this.activeFruitFrictionAir = config.frictionAir;
     this.drawBands(SLING_ANCHOR.x, SLING_ANCHOR.y);
   }
 
@@ -337,6 +353,10 @@ export class GameScene extends Phaser.Scene {
         circleRadius: pieceRadius,
       }) as MatterImage;
       img.setCircle(pieceRadius);
+      // Same setCircle() reset bug as spawnFruit() -- re-apply.
+      img.setFriction(config.friction, config.frictionAir);
+      img.setBounce(config.restitution);
+      img.setDensity(config.density);
       img.setDisplaySize(pieceRadius * 2, pieceRadius * 2);
       img.setData("fruitType", this.inFlightFruitType);
       img.setDepth(20);
@@ -380,7 +400,7 @@ export class GameScene extends Phaser.Scene {
     const { vx, vy, pullDist } = this.computeLaunchVelocity(fruit);
     if (pullDist < 10) return;
 
-    const points = simulateTrajectory(fruit.x, fruit.y, vx, vy, this.activeFruitRadius);
+    const points = simulateTrajectory(fruit.x, fruit.y, vx, vy, this.activeFruitFrictionAir, this.activeFruitRadius);
     this.trajectoryGraphics.fillStyle(0xffffff, 0.85);
     for (let i = 0; i < points.length; i += 3) {
       this.trajectoryGraphics.fillCircle(points[i].x, points[i].y, 4);
