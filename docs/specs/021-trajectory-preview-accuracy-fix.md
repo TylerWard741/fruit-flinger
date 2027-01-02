@@ -25,7 +25,46 @@ This is why the bug reads as "some angles/velocities work, others don't" rather 
 it's actually driven by step-count and per-fruit `frictionAir`, which correlate with angle/power but
 aren't the same thing.
 
+## Root cause (part 2, found after the part-1 fix still didn't make Tyler's real gameplay match)
+
+The part-1 fix alone did not resolve the problem he was actually seeing, because the real fruit body's
+`frictionAir` (and `friction`/`restitution`/`density`) were **never actually equal to each fruit's
+`FruitConfig` values in real gameplay in the first place** — a second, independent, and more
+fundamental bug.
+
+`spawnFruit()` constructs the body with the right options (`friction`, `frictionAir`, `restitution`,
+`density` from `FruitConfig`), but then immediately calls `fruit.setCircle(config.radius)` to set its
+collision shape. Per Phaser's own doc comment on `setCircle`/`setRectangle`/`setPolygon`: *"Calling this
+method resets all previous properties you may have set on the body, including plugins, mass, friction,
+collision categories, etc."* — it replaces the Matter body's parts entirely, silently reverting
+`friction`/`frictionAir`/`restitution`/`density` to Matter's own library defaults (`frictionAir: 0.01`,
+`friction: 0.1`, `restitution: 0`, `density: 0.001`) **regardless of what `FruitConfig` said**.
+
+This exact bug, for the exact same reason, was already found once in this codebase: `buildObstacles()`
+has a comment (Story #35) documenting that `setRectangle()` was silently doing this to every obstacle's
+friction/restitution since Story #4, with a re-apply-afterward fix already in place there. That fix was
+never extended to the three other call sites that also call a `setBody`-family method after construction:
+`spawnFruit()`, `buildTargets()`, and `triggerPieceSplit()` (the orange/blueberry ability split pieces).
+
+Practical effect: **every fruit in the entire game has always flown and bounced with Matter's generic
+defaults, not its own configured weight/drag/bounce identity**, since fruits were introduced — not just
+a preview-vs-reality mismatch. `frictionAir` was always 0.01 regardless of fruit (vs. a configured range
+of 0.0015–0.0075 — a watermelon flying 1.5–6.7x "draggier" than intended), `restitution` was always 0
+(fruits never bounced according to their configured value — e.g. banana's "extra bouncy" 0.6 never
+applied), and `density` was always Matter's default (fruit-to-fruit weight differences in collision
+response never applied, though the separate destroy-effectiveness system in `levels/materials.ts` was
+unaffected, since it doesn't read body mass). This is very likely a real contributor to the separately
+reported "gameplay feels flat" impression, not only to the trajectory-preview mismatch.
+
+The part-1 preview-math fix (below) was still correct and necessary — the preview's formula really was
+missing `frictionAir` damping — but verifying it beforehand (by overriding `frictionAir` on an
+already-constructed body via `fruit.setFrictionAir(...)`, bypassing this reset bug entirely) produced a
+false-positive "exact match," because that override ran *after* the reset had already happened and so
+never exercised it. The real, unmodified game was never actually affected by part 1 alone.
+
 ## Fix
+
+**Part 1 — preview math** (`src/trajectory.ts`, `GameScene.drawTrajectoryPreview()`):
 
 1. `simulateTrajectory(startX, startY, vx, vy, frictionAir, fruitRadius)` — new required `frictionAir`
    parameter, inserted before the existing optional `fruitRadius` param.
@@ -35,6 +74,15 @@ aren't the same thing.
    friction factor).
 3. `GameScene.drawTrajectoryPreview()` passes the active fruit's `frictionAir` from its `FruitConfig`
    (the same object already supplying `radius`/`textureKey`) into the call.
+
+**Part 2 — real body properties** (`GameScene.ts`, matching `buildObstacles()`'s existing pattern):
+after each `setCircle(...)` call that follows a body construction carrying custom friction/restitution/
+density, re-apply those values explicitly:
+- `spawnFruit()`: `fruit.setFriction(config.friction, config.frictionAir); fruit.setBounce(config.restitution); fruit.setDensity(config.density);`
+- `buildTargets()`: `img.setFriction(0.6, 0.01); img.setBounce(0.05);` (matches the values already in its
+  construction options — frictionAir here happened to already equal Matter's default, so this call's
+  effect was latent rather than visible, but it's the same bug and is fixed for consistency).
+- `triggerPieceSplit()`: same three calls as `spawnFruit()`, using the split fruit's `FruitConfig`.
 
 ## Scope
 
@@ -48,17 +96,25 @@ aren't the same thing.
 - [x] For every fruit type, across a range of pull distances (weak/medium/full) and angles (flat, 45°,
       steep), the real launched fruit's flight path visually tracks the preview dots until the first
       collision or ground contact.
-- [x] Verified via Playwright with deterministic physics stepping (bypassing real-frame timing
-      entirely via `world.autoUpdate = false` + manual fixed-60Hz `world.step()` calls, so the
-      comparison isn't subject to browser frame-rate jitter): at the roster's highest `frictionAir`
-      (kiwi, 0.0075, applied via a runtime override to isolate the effect), the new prediction matched
-      the real in-flight position **exactly (0.00px error) at every sampled step** through the full
-      flight, versus up to ~30px drift under the old formula. Low-`frictionAir` fruits (e.g.
-      watermelon, 0.0015) showed negligible difference either way, as expected — there's little
-      damping to miss at that end of the range.
+- [x] Verified two ways:
+  - Deterministic Playwright stepping (`world.autoUpdate = false` + manual fixed-60Hz `world.step()`)
+    with `frictionAir` overridden post-construction — the original, misleading part-1-only check; kept
+    here only as a record of why that result didn't generalize (see Root cause, part 2).
+  - **Real, unmodified gameplay**: genuine simulated mouse drag-and-release (Playwright driving actual
+    OS-level mouse events through the real input pipeline, `autoUpdate` left on, real accumulator-driven
+    physics loop) against the shipped code with both fixes applied. Per-step `Δvy` measured directly from
+    the live body matches the model's formula to 5 decimal places throughout free flight. Two full shots
+    checked end-to-end — watermelon (frictionAir 0.0015) on a flat full-power pull, and lemon
+    (frictionAir 0.004) on a steep lob — both show **0.00–0.01px error** (floating-point noise) at every
+    step through free flight, diverging only at the specific step each fruit actually reaches the ground
+    or an obstacle, matching the documented pre-impact-only scope and the known residual below.
 - [x] No regression to existing trajectory preview visuals (still clears/redraws per drag-move, still
       respects `fruitRadius` ground-rest offset) — confirmed via the same test run (radius-adjusted
       `restY` and per-drag-move redraw behavior unchanged in the diff).
+- [x] `buildTargets()` and `triggerPieceSplit()` carry the same re-apply fix as `spawnFruit()`, since
+      they share the identical `setCircle()`-reset bug (type-checked; not independently flight-tested,
+      since they don't feed the trajectory preview — `buildTargets()`'s targets are static-until-hit
+      and `triggerPieceSplit()`'s pieces have no preview of their own).
 
 ## Known residual (pre-existing, not introduced by this fix)
 
